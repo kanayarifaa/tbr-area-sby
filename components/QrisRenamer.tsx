@@ -12,6 +12,8 @@ import { POSTER_HEIGHT, POSTER_WIDTH, renderQrisPoster } from "@/lib/qris-poster
 
 type Step = "upload" | "edit" | "done";
 
+const TEMPLATE_POSTER = "/qris-template-hd.png";
+
 async function decodeQrisFromFile(file: File): Promise<string> {
   const bitmap = await createImageBitmap(file);
   const canvas = document.createElement("canvas");
@@ -36,12 +38,42 @@ async function decodeQrisFromFile(file: File): Promise<string> {
   );
 }
 
+function extractPayloadFromText(text: string): string {
+  // Jangan hapus spasi di dalam payload — spasi bagian dari nilai TLV (nama/kota).
+  const cleaned = text.replace(/[\r\n\t]/g, "").trim();
+  const start = cleaned.indexOf("000201");
+  if (start < 0) {
+    throw new Error(
+      "Payload tidak dikenali. Tempel string yang diawali 000201…",
+    );
+  }
+
+  let i = start;
+  while (i + 4 <= cleaned.length) {
+    const tag = cleaned.slice(i, i + 2);
+    const length = Number.parseInt(cleaned.slice(i + 2, i + 4), 10);
+    if (Number.isNaN(length) || i + 4 + length > cleaned.length) {
+      throw new Error("Payload QRIS tidak valid (TLV rusak).");
+    }
+    i += 4 + length;
+    if (tag === "63") {
+      const payload = cleaned.slice(start, i);
+      // Pastikan CRC konsisten sebelum dipakai
+      parseQris(payload);
+      return payload;
+    }
+  }
+
+  throw new Error("Payload QRIS tidak lengkap (tag CRC 63 tidak ditemukan).");
+}
+
 export function QrisRenamer() {
   const inputRef = useRef<HTMLInputElement>(null);
   const [step, setStep] = useState<Step>("upload");
   const [error, setError] = useState<string | null>(null);
   const [parsed, setParsed] = useState<ParsedQris | null>(null);
   const [sourceImageUrl, setSourceImageUrl] = useState<string | null>(null);
+  const [payloadInput, setPayloadInput] = useState("");
   const [newName, setNewName] = useState("");
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [newPayload, setNewPayload] = useState<string | null>(null);
@@ -54,6 +86,18 @@ export function QrisRenamer() {
     };
   }, [previewUrl, sourceImageUrl]);
 
+  function applyParsed(info: ParsedQris, imageUrl: string) {
+    setSourceImageUrl((prev) => {
+      if (prev?.startsWith("blob:")) URL.revokeObjectURL(prev);
+      return imageUrl;
+    });
+    setParsed(info);
+    setNewName(info.merchantName.toUpperCase());
+    setStep("edit");
+    setPreviewUrl(null);
+    setNewPayload(null);
+  }
+
   async function onFile(file: File | undefined) {
     if (!file) return;
     setError(null);
@@ -61,17 +105,21 @@ export function QrisRenamer() {
       const objectUrl = URL.createObjectURL(file);
       const raw = await decodeQrisFromFile(file);
       const info = parseQris(raw);
-      setSourceImageUrl((prev) => {
-        if (prev?.startsWith("blob:")) URL.revokeObjectURL(prev);
-        return objectUrl;
-      });
-      setParsed(info);
-      setNewName(info.merchantName);
-      setStep("edit");
-      setPreviewUrl(null);
-      setNewPayload(null);
+      applyParsed(info, objectUrl);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Gagal membaca file.");
+      setStep("upload");
+    }
+  }
+
+  function onPayloadSubmit() {
+    setError(null);
+    try {
+      const raw = extractPayloadFromText(payloadInput);
+      const info = parseQris(raw);
+      applyParsed(info, TEMPLATE_POSTER);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Gagal membaca payload.");
       setStep("upload");
     }
   }
@@ -104,6 +152,7 @@ export function QrisRenamer() {
     setParsed(null);
     if (sourceImageUrl?.startsWith("blob:")) URL.revokeObjectURL(sourceImageUrl);
     setSourceImageUrl(null);
+    setPayloadInput("");
     setNewName("");
     setPreviewUrl(null);
     setNewPayload(null);
@@ -146,7 +195,7 @@ export function QrisRenamer() {
             <div className="space-y-5">
               <label
                 htmlFor="qris-file"
-                className="flex cursor-pointer flex-col items-center justify-center gap-3 rounded-[20px] bg-[#e8eef5] px-6 py-14 text-center transition hover:bg-[#dde7f2]"
+                className="flex cursor-pointer flex-col items-center justify-center gap-3 rounded-[20px] bg-[#e8eef5] px-6 py-12 text-center transition hover:bg-[#dde7f2]"
               >
                 <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[#d7ebfb] text-sm font-bold tracking-wide text-[#007dff]">
                   QRIS
@@ -169,6 +218,38 @@ export function QrisRenamer() {
                   onChange={(e) => void onFile(e.target.files?.[0])}
                 />
               </label>
+
+              <div className="flex items-center gap-3 text-xs font-semibold tracking-wide text-[#7a8a99] uppercase">
+                <span className="h-px flex-1 bg-[#d5deea]" />
+                atau paste payload
+                <span className="h-px flex-1 bg-[#d5deea]" />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="qris-payload"
+                  className="text-sm font-semibold text-[#1c2b3a]"
+                >
+                  Payload QRIS
+                </label>
+                <textarea
+                  id="qris-payload"
+                  value={payloadInput}
+                  onChange={(e) => setPayloadInput(e.target.value)}
+                  rows={4}
+                  spellCheck={false}
+                  placeholder="0002010102112669…6304XXXX"
+                  className="mt-2 w-full resize-y rounded-2xl border-0 bg-[#e8eef5] px-4 py-3.5 font-mono text-xs leading-relaxed text-[#1c2b3a] outline-none ring-[#007dff]/30 focus:ring-4"
+                />
+                <button
+                  type="button"
+                  onClick={onPayloadSubmit}
+                  disabled={!payloadInput.trim()}
+                  className="mt-3 rounded-full bg-[#003d79] px-7 py-3 text-sm font-semibold text-white hover:bg-[#002f5c] disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  Gunakan payload
+                </button>
+              </div>
             </div>
           )}
 
@@ -216,8 +297,8 @@ export function QrisRenamer() {
                   id="merchant-name"
                   value={newName}
                   maxLength={MERCHANT_NAME_LIMIT}
-                  onChange={(e) => setNewName(e.target.value)}
-                  className="mt-2 w-full rounded-2xl border-0 bg-[#e8eef5] px-4 py-3.5 text-base font-semibold tracking-wide text-[#1c2b3a] outline-none ring-[#007dff]/30 focus:ring-4"
+                  onChange={(e) => setNewName(e.target.value.toUpperCase())}
+                  className="mt-2 w-full rounded-2xl border-0 bg-[#e8eef5] px-4 py-3.5 text-base font-semibold tracking-wide text-[#1c2b3a] uppercase outline-none ring-[#007dff]/30 focus:ring-4"
                   placeholder="KACC RSPAD GTT SOEBROTO"
                 />
                 <p className="mt-2 text-xs text-[#7a8a99]">
@@ -239,7 +320,7 @@ export function QrisRenamer() {
                   onClick={reset}
                   className="rounded-full bg-[#e8eef5] px-6 py-3.5 text-sm font-semibold text-[#003d79] hover:bg-[#dde7f2]"
                 >
-                  Upload ulang
+                  Input ulang
                 </button>
               </div>
             </div>
@@ -286,7 +367,7 @@ export function QrisRenamer() {
             )}
           </div>
 
-          {previewUrl && newPayload && (
+          {previewUrl && (
             <div className="mt-5 flex flex-wrap gap-3">
               <a
                 href={previewUrl}
@@ -295,15 +376,6 @@ export function QrisRenamer() {
               >
                 Unduh poster PNG
               </a>
-              <button
-                type="button"
-                onClick={async () => {
-                  await navigator.clipboard.writeText(newPayload);
-                }}
-                className="rounded-full bg-[#e8eef5] px-5 py-3 text-sm font-semibold text-[#003d79] hover:bg-[#dde7f2]"
-              >
-                Salin payload
-              </button>
             </div>
           )}
         </section>

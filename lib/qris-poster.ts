@@ -9,15 +9,16 @@ const H = BASE_H * SCALE;
 /**
  * Satu zona putih untuk teks (hindari celah / double text).
  * Nama → NMID rapat → A01 renggang → QR
- * Font nama / NMID / A01 sama.
  */
 const BASE = {
-  fontSize: 24,
-  merchantNameY: 205,
+  merchantNameSize: 32,
+  nmidSize: 28,
+  terminalSize: 24,
+  merchantNameY: 190,
   nmidY: 228,
-  terminalY: 265,
-  qr: { x: 100, y: 282, size: 471 },
-  textClear: { x: 90, y: 178, w: 546, h: 102 },
+  terminalY: 276,
+  qr: { x: 128, y: 282, size: 471 },
+  textClear: { x: 70, y: 158, w: 586, h: 122 },
   qrClear: { x: 90, y: 282, w: 546, h: 471 },
 } as const;
 
@@ -37,6 +38,42 @@ function loadImage(src: string): Promise<HTMLImageElement> {
   });
 }
 
+/** Gambar sumber tanpa distorsi (cover + crop), 1:1 kalau ukurannya sama. */
+function drawSourcePoster(
+  ctx: CanvasRenderingContext2D,
+  img: HTMLImageElement,
+  dw: number,
+  dh: number,
+) {
+  const iw = img.naturalWidth || img.width;
+  const ih = img.naturalHeight || img.height;
+
+  if (Math.abs(iw - dw) <= 1 && Math.abs(ih - dh) <= 1) {
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(img, 0, 0, dw, dh);
+    return;
+  }
+
+  const srcRatio = iw / ih;
+  const dstRatio = dw / dh;
+  let sx = 0;
+  let sy = 0;
+  let sw = iw;
+  let sh = ih;
+
+  if (srcRatio > dstRatio) {
+    sw = ih * dstRatio;
+    sx = (iw - sw) / 2;
+  } else if (srcRatio < dstRatio) {
+    sh = iw / dstRatio;
+    sy = (ih - sh) / 2;
+  }
+
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(img, sx, sy, sw, sh, 0, 0, dw, dh);
+}
+
 export async function renderQrisPoster(opts: {
   payload: string;
   merchantName: string;
@@ -52,11 +89,8 @@ export async function renderQrisPoster(opts: {
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Canvas gagal dibuat.");
 
-  ctx.imageSmoothingEnabled = true;
-  ctx.imageSmoothingQuality = "high";
-
   const source = await loadImage(opts.sourceImageUrl);
-  ctx.drawImage(source, 0, 0, W, H);
+  drawSourcePoster(ctx, source, W, H);
 
   // Satu zona bersih — tidak ada celah antar baris
   ctx.fillStyle = "#ffffff";
@@ -78,10 +112,15 @@ export async function renderQrisPoster(opts: {
   ctx.textAlign = "center";
   ctx.textBaseline = "alphabetic";
 
-  ctx.font = `700 ${px(BASE.fontSize)}px ${FONT}`;
+  ctx.font = `900 ${px(BASE.merchantNameSize)}px ${FONT}`;
+  ctx.lineJoin = "round";
+  ctx.miterLimit = 2;
+  ctx.lineWidth = Math.max(1, Math.round(SCALE * 0.55));
+  ctx.strokeText(opts.merchantName, cx, px(BASE.merchantNameY));
   ctx.fillText(opts.merchantName, cx, px(BASE.merchantNameY));
 
-  ctx.font = `400 ${px(BASE.fontSize)}px ${FONT}`;
+  ctx.lineWidth = 0;
+  ctx.font = `200 ${px(BASE.nmidSize)}px ${FONT}`;
   ctx.fillText(
     opts.nmid ? `NMID : ${opts.nmid}` : "NMID : —",
     cx,
@@ -89,7 +128,7 @@ export async function renderQrisPoster(opts: {
   );
 
   if (opts.terminalId) {
-    ctx.font = `400 ${px(BASE.fontSize)}px ${FONT}`;
+    ctx.font = `200 ${px(BASE.terminalSize)}px ${FONT}`;
     ctx.fillText(opts.terminalId, cx, px(BASE.terminalY));
   }
 

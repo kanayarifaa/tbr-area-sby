@@ -95,7 +95,7 @@ export function parseQris(raw: string): ParsedQris {
 }
 
 export function normalizeMerchantName(name: string): string {
-  const cleaned = name.replace(/\s+/g, " ").trim();
+  const cleaned = name.replace(/\s+/g, " ").trim().toUpperCase();
   if (!cleaned) throw new Error("Nama merchant tidak boleh kosong.");
   if (cleaned.length > MERCHANT_NAME_MAX) {
     throw new Error(`Nama merchant maksimal ${MERCHANT_NAME_MAX} karakter.`);

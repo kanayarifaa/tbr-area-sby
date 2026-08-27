@@ -82,8 +82,8 @@ export default function QrisChangePage() {
             QRIS Merchant Rename Tool
           </h1>
           <p className="mt-4 max-w-md text-base leading-relaxed text-white/85">
-            Upload poster QRIS yang lama, ubah sesuai kebutuhan, lalu unduh file
-            yang sudah diperbarui.
+            Upload foto QRIS atau tempel payload, ubah nama merchant, lalu unduh
+            poster yang sudah diperbarui.
           </p>
         </div>
       </section>

@@ -55,7 +55,7 @@ export default function Home() {
         <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-b from-transparent to-[#e8eef5]" />
 
         <div className="relative mx-auto flex max-w-5xl items-center justify-between px-5 py-5 sm:px-8">
-          <div className="inline-flex items-center rounded-full bg-white px-3 py-2 shadow-[0_6px_20px_rgba(0,0,0,0.12)]">
+          <div className="order-2 inline-flex items-center rounded-full bg-white px-3 py-2 shadow-[0_6px_20px_rgba(0,0,0,0.12)]">
             <Image
               src="/livin-logo-clean.png"
               alt="livin' by mandiri"
@@ -65,52 +65,101 @@ export default function Home() {
               priority
             />
           </div>
+          <details className="relative order-1">
+            <summary className="flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-full bg-white/15 text-2xl leading-none text-white ring-1 ring-white/30 backdrop-blur-sm transition hover:bg-white/25 [&::-webkit-details-marker]:hidden">
+              <span aria-hidden="true">⋯</span>
+              <span className="sr-only">Buka menu</span>
+            </summary>
+            <div className="absolute left-0 z-10 mt-2 min-w-44 overflow-hidden rounded-2xl bg-white p-1.5 text-sm shadow-[0_12px_30px_rgba(0,0,0,0.2)] ring-1 ring-[#d9e2f3]">
+              <Link
+                href="/daily-report"
+                className="block rounded-xl px-4 py-3 font-semibold text-[#003d79] transition hover:bg-[#eef7ff]"
+              >
+                Daily Report
+              </Link>
+              <Link
+                href="/admin"
+                className="block rounded-xl px-4 py-3 font-semibold text-[#003d79] transition hover:bg-[#fff8e8]"
+              >
+                Admin
+              </Link>
+            </div>
+          </details>
         </div>
 
         <div className="relative mx-auto flex max-w-5xl flex-col items-start px-5 pb-24 pt-16 text-white sm:px-8 sm:pb-28 sm:pt-24">
           <p className="font-[family-name:var(--font-display)] text-sm font-semibold tracking-[0.18em] text-white/85">
-            Livin&apos; Merchant by Mandiri
+            Area Surabaya Pemuda
           </p>
           <h1 className="mt-4 max-w-2xl font-[family-name:var(--font-display)] text-4xl font-semibold leading-[1.08] tracking-tight sm:text-6xl">
-            Tools untuk merchant Livin
+            Transaction &amp; Funding Tools
           </h1>
           <p className="mt-5 max-w-md text-base leading-relaxed text-white/85 sm:text-lg">
-            Pilih tool yang kamu butuhkan untuk kelola QRIS merchant dengan
-            lebih cepat.
+            A centralized workspace for daily transaction and funding
+            activities.
           </p>
-          <Link
-            href="/qris-change"
-            className="mt-8 inline-flex rounded-full bg-white px-8 py-3.5 text-sm font-semibold text-[#007dff] shadow-[0_10px_28px_rgba(0,0,0,0.18)] transition hover:bg-[#f3f8ff]"
-          >
-            Buka QRIS Change
-          </Link>
         </div>
       </section>
 
-      <section className="relative mx-auto -mt-14 max-w-5xl px-5 pb-16 sm:-mt-16 sm:px-8">
+      <section className="relative mx-auto -mt-14 max-w-5xl px-5 pb-8 sm:-mt-16 sm:px-8">
         <Link
-          href="/qris-change"
-          className="block rounded-[24px] bg-white p-6 shadow-[0_10px_40px_rgba(0,61,121,0.08)] transition hover:-translate-y-0.5 hover:shadow-[0_16px_44px_rgba(0,61,121,0.12)] sm:p-8"
+          href="/daily-report"
+          className="group relative block overflow-hidden rounded-[24px] bg-white p-6 shadow-[0_10px_40px_rgba(0,61,121,0.08)] transition hover:-translate-y-0.5 hover:shadow-[0_16px_44px_rgba(0,61,121,0.12)] sm:p-8"
         >
-          <div className="flex items-start justify-between gap-4">
+          <div
+            aria-hidden="true"
+            className="absolute -right-16 -top-20 h-56 w-56 rounded-full bg-[#d7ebfb] opacity-60 blur-3xl transition duration-500 group-hover:scale-110"
+          />
+          <div className="relative flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <p className="text-xs font-semibold tracking-wide text-[#4eb0e5] uppercase">
-                Tool tersedia
+                Untuk PIC
               </p>
               <h2 className="mt-2 font-[family-name:var(--font-display)] text-2xl font-semibold text-[#1c2b3a]">
-                QRIS Merchant Rename Tool
+                Report Daily Activity
               </h2>
               <p className="mt-2 max-w-xl text-sm leading-relaxed text-[#7a8a99]">
-                Upload poster QRIS yang lama, ubah sesuai kebutuhan, lalu unduh
-                file yang sudah diperbarui.
+                Isi laporan kunjungan harian cabang di sini.
               </p>
+              <div className="mt-5 flex flex-wrap gap-2">
+                <span className="rounded-full bg-[#eef7ff] px-3 py-1.5 text-[11px] font-semibold text-[#007dff]">
+                  Branch reporting
+                </span>
+                <span className="rounded-full bg-[#eef7ff] px-3 py-1.5 text-[11px] font-semibold text-[#007dff]">
+                  Field activity
+                </span>
+                <span className="rounded-full bg-[#eef7ff] px-3 py-1.5 text-[11px] font-semibold text-[#007dff]">
+                  Documentation
+                </span>
+              </div>
             </div>
-            <span className="mt-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#d7ebfb] text-lg font-bold text-[#007dff]">
-              →
-            </span>
+            <div className="flex shrink-0 items-center gap-3">
+              <div
+                aria-hidden="true"
+                className="hidden w-32 rounded-2xl bg-gradient-to-br from-[#007dff] to-[#003d79] p-4 text-white shadow-[0_10px_24px_rgba(0,61,121,0.2)] sm:block"
+              >
+                <p className="text-[9px] font-semibold tracking-[0.16em] text-white/65 uppercase">
+                  Workspace
+                </p>
+                <p className="mt-3 text-3xl font-semibold leading-none">01</p>
+                <p className="mt-1 text-[10px] text-white/75">
+                  branch activity
+                </p>
+                <div className="mt-4 flex items-end gap-1">
+                  <span className="h-2 w-2 rounded-full bg-[#ffb81c]" />
+                  <span className="h-3 w-2 rounded-full bg-[#ffb81c]/80" />
+                  <span className="h-5 w-2 rounded-full bg-[#ffb81c]/60" />
+                  <span className="h-4 w-2 rounded-full bg-white/70" />
+                </div>
+              </div>
+              <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[#d7ebfb] text-lg font-bold text-[#007dff] transition group-hover:bg-[#007dff] group-hover:text-white">
+                →
+              </span>
+            </div>
           </div>
         </Link>
       </section>
+
     </div>
   );
 }

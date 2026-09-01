@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
+import { InternalPasswordGate } from "@/components/InternalPasswordGate";
 import { QrisRenamer } from "@/components/QrisRenamer";
 
 export const metadata: Metadata = {
@@ -89,7 +90,9 @@ export default function QrisChangePage() {
       </section>
 
       <main className="relative -mt-10 pb-4 sm:-mt-12">
-        <QrisRenamer />
+        <InternalPasswordGate title="QRIS Merchant Rename Tool">
+          <QrisRenamer />
+        </InternalPasswordGate>
       </main>
     </div>
   );

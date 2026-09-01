@@ -49,43 +49,6 @@ function LivinSplash() {
   );
 }
 
-function HeroVisual() {
-  return (
-    <div
-      aria-hidden="true"
-      className="relative mx-auto mt-10 hidden h-[280px] w-full max-w-sm lg:mx-0 lg:mt-0 lg:block lg:h-[320px] lg:max-w-none"
-    >
-      <div className="absolute inset-0 rounded-[32px] bg-white/10 ring-1 ring-white/20 backdrop-blur-sm" />
-      <div className="absolute left-6 top-8 w-[72%] rounded-2xl bg-white/95 p-4 shadow-[0_20px_50px_rgba(0,0,0,0.18)] ring-1 ring-white/60">
-        <p className="text-[10px] font-semibold tracking-[0.14em] text-[#4eb0e5] uppercase">
-          Daily Activity
-        </p>
-        <p className="mt-2 font-[family-name:var(--font-display)] text-lg font-semibold text-[#1c2b3a]">
-          Branch visit report
-        </p>
-        <div className="mt-3 flex gap-2">
-          <span className="h-2 flex-1 rounded-full bg-[#007dff]" />
-          <span className="h-2 w-8 rounded-full bg-[#ffb81c]" />
-          <span className="h-2 w-5 rounded-full bg-[#d7ebfb]" />
-        </div>
-      </div>
-      <div className="absolute bottom-10 right-4 w-[58%] rounded-2xl bg-[#003d79]/90 p-4 text-white shadow-[0_16px_40px_rgba(0,0,0,0.25)] ring-1 ring-white/15 backdrop-blur-md">
-        <p className="text-[10px] font-semibold tracking-[0.14em] text-[#ffb81c] uppercase">
-          ATF Surabaya
-        </p>
-        <p className="mt-1 text-2xl font-semibold leading-none">142</p>
-        <p className="mt-1 text-[11px] text-white/75">branch codes connected</p>
-      </div>
-      <div className="absolute right-10 top-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#ffb81c] text-lg font-bold text-[#003d79] shadow-[0_10px_24px_rgba(0,0,0,0.15)]">
-        T&amp;F
-      </div>
-      <div className="absolute bottom-2 left-10 rounded-full bg-white/20 px-3 py-1.5 text-[10px] font-semibold text-white ring-1 ring-white/25 backdrop-blur-sm">
-        Live workspace
-      </div>
-    </div>
-  );
-}
-
 export default function Home() {
   return (
     <div className="relative min-h-full overflow-hidden bg-[#e8eef5]">
@@ -130,27 +93,24 @@ export default function Home() {
           </details>
         </div>
 
-        <div className="relative mx-auto grid max-w-5xl gap-10 px-5 pb-24 pt-10 sm:px-8 sm:pb-28 sm:pt-16 lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:gap-8">
-          <div className="text-white">
-            <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 ring-1 ring-white/20 backdrop-blur-sm">
-              <span className="h-2 w-2 rounded-full bg-[#ffb81c]" />
-              <p className="font-[family-name:var(--font-display)] text-xs font-semibold tracking-[0.16em] uppercase">
-                Area Surabaya Pemuda
-              </p>
-            </div>
-            <h1 className="mt-5 max-w-xl font-[family-name:var(--font-display)] text-4xl font-semibold leading-[1.06] tracking-tight sm:text-5xl lg:text-[3.4rem]">
-              Transaction &amp;{" "}
-              <span className="bg-gradient-to-r from-[#ffb81c] to-[#ffe08a] bg-clip-text text-transparent">
-                Funding
-              </span>{" "}
-              Tools
-            </h1>
-            <p className="mt-5 max-w-md text-base leading-relaxed text-white/85 sm:text-lg">
-              A centralized workspace for daily transaction and funding
-              activities across branch teams.
+        <div className="relative mx-auto max-w-5xl px-5 pb-24 pt-10 text-white sm:px-8 sm:pb-28 sm:pt-16">
+          <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 ring-1 ring-white/20 backdrop-blur-sm">
+            <span className="h-2 w-2 rounded-full bg-[#ffb81c]" />
+            <p className="font-[family-name:var(--font-display)] text-xs font-semibold tracking-[0.16em] uppercase">
+              Area Surabaya Pemuda
             </p>
           </div>
-          <HeroVisual />
+          <h1 className="mt-5 max-w-xl font-[family-name:var(--font-display)] text-4xl font-semibold leading-[1.06] tracking-tight sm:text-5xl lg:text-[3.4rem]">
+            Transaction &amp;{" "}
+            <span className="bg-gradient-to-r from-[#ffb81c] to-[#ffe08a] bg-clip-text text-transparent">
+              Funding
+            </span>{" "}
+            Tools
+          </h1>
+          <p className="mt-5 max-w-md text-base leading-relaxed text-white/85 sm:text-lg">
+            A centralized workspace for daily transaction and funding
+            activities across branch teams.
+          </p>
         </div>
       </section>
 

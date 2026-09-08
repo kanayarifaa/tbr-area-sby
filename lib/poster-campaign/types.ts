@@ -10,34 +10,19 @@ export type PosterPalette = {
   accent: string;
   accent2: string;
   cream: string;
-  tape: string;
 };
 
 export type LayoutFamilyId =
-  | "scrapbook-diary"
-  | "bold-cutout"
-  | "colorful-fb"
-  | "magazine-collage"
+  | "solo-hero"
+  | "split-pair"
+  | "hero-support"
+  | "editorial-collage"
+  | "scrapbook-grid"
   | "photo-wall"
-  | "torn-paper"
-  | "big-type"
-  | "playful-geometric"
-  | "photo-strip"
-  | "organic-collage"
-  | "social-campaign"
-  | "doodle-diary"
-  | "full-bleed-hero"
-  | "modular-feed"
-  | "experimental-poster";
+  | "dense-recap"
+  | "closing-highlight";
 
-export type PosterDesignSpec = {
-  familyId: LayoutFamilyId;
-  paletteId: string;
-  variation: number;
-  density: 1 | 2;
-  rotateSet: number[];
-  doodleSet: "stars" | "arrows" | "tape" | "mixed";
-};
+export type SlideRole = "single" | "cover" | "recap" | "closing";
 
 export type PosterShot = {
   url: string;
@@ -53,9 +38,68 @@ export type PosterContent = {
   shots: PosterShot[];
 };
 
+export type LayoutSpec = {
+  id: LayoutFamilyId;
+  modes: ActivityMode[];
+  minPhotos: number;
+  maxPhotos: number;
+  maxBranchLines: number;
+  maxBranchCharsPerLine: number;
+  roles: SlideRole[];
+  decorationBudget: {
+    shapes: number;
+    doodles: number;
+    stickers: number;
+  };
+};
+
+export type LayoutStrategy = {
+  mode: "single-poster" | "carousel";
+  layoutFamily: LayoutFamilyId | "carousel";
+  slides: number;
+  photosPerSlide: number[];
+};
+
+export type PosterDesignSpec = {
+  familyId: LayoutFamilyId;
+  paletteId: string;
+  variation: number;
+  photoCount: number;
+};
+
 export type ResolvedPosterDesign = PosterDesignSpec & {
   palette: PosterPalette;
   title: string;
   modeLabel: string;
   areaLabel: string;
+  branchLines: string[];
+  branchFontSize: number;
+  shots: PosterShot[];
+  slideRole: SlideRole;
+  pageLabel?: string;
+  slideIndex: number;
+  slideTotal: number;
 };
+
+export type ResolvedCampaign = {
+  strategy: LayoutStrategy;
+  paletteId: string;
+  slides: ResolvedPosterDesign[];
+  photoCount: number;
+  capped: boolean;
+};
+
+export type ValidationResult = {
+  valid: boolean;
+  errors: string[];
+  warnings: string[];
+};
+
+export const CANVAS = {
+  width: 1080,
+  height: 1350,
+  safe: 72,
+} as const;
+
+export const MAX_PHOTOS = 50;
+export const SINGLE_POSTER_MAX = 12;

@@ -6,98 +6,59 @@ import type {
   PosterShot,
   ResolvedPosterDesign,
 } from "@/lib/poster-campaign/types";
-import { branchNameLines } from "@/lib/poster-campaign/select";
-import { DoodleLayer, PaperTape } from "@/components/poster-campaign/PosterMotifs";
+import { CANVAS } from "@/lib/poster-campaign/types";
 
-const W = 1080;
-const H = 1350;
+const W = CANVAS.width;
+const H = CANVAS.height;
+const S = CANVAS.safe;
 
 const FALLBACK =
   "https://images.unsplash.com/photo-1556740749-887f6717d7e4?auto=format&fit=crop&w=900&h=1100&q=80";
 
 function proxied(url: string) {
-  if (!url || url.startsWith("/") || url.startsWith("data:")) return url || FALLBACK;
+  if (!url) return FALLBACK;
+  if (url.startsWith("/") || url.startsWith("data:")) return url;
   return `/api/dokumentasi/image?url=${encodeURIComponent(url)}`;
 }
 
-function shotsOf(content: PosterContent, n = 6): PosterShot[] {
-  const list = content.shots.filter((s) => s.url);
-  if (list.length >= n) return list.slice(0, n);
-  const out = [...list];
-  while (out.length < Math.max(n, 1)) {
-    out.push({ url: FALLBACK, time: undefined });
-  }
-  return out.slice(0, n);
-}
-
-function nameSize(name: string, big = false) {
-  const len = name.length;
-  const base = big ? 92 : 72;
-  if (len > 28) return base * 0.62;
-  if (len > 20) return base * 0.76;
-  if (len > 14) return base * 0.88;
-  return base;
-}
-
-type FrameProps = {
-  shot: PosterShot;
-  className?: string;
-  rotate?: number;
-  treat?: "polaroid" | "round" | "torn" | "organic" | "bleed" | "soft";
-  showTime?: boolean;
-};
-
-function PhotoFrame({
+function Photo({
   shot,
   className,
-  rotate = 0,
-  treat = "soft",
-  showTime,
-}: FrameProps) {
-  const clip =
-    treat === "round"
-      ? "rounded-full"
-      : treat === "organic"
-        ? "rounded-[42%_58%_48%_52%]"
-        : treat === "torn"
-          ? "rounded-[18px_42px_16px_38px]"
-          : treat === "polaroid"
-            ? "rounded-[6px]"
-            : treat === "bleed"
-              ? "rounded-none"
-              : "rounded-[22px]";
-
+  rounded = "22px",
+  objectPosition = "center",
+  onFail,
+}: {
+  shot: PosterShot;
+  className?: string;
+  rounded?: string;
+  objectPosition?: string;
+  onFail?: (url: string) => void;
+}) {
   return (
     <div
-      className={`relative overflow-hidden bg-white shadow-[0_14px_30px_rgba(0,20,50,0.28)] ${clip} ${className || ""}`}
-      style={{ transform: `rotate(${rotate}deg)` }}
+      className={`relative overflow-hidden bg-[#d9e2f0] shadow-[0_8px_20px_rgba(0,20,50,0.18)] ${className || ""}`}
+      style={{ borderRadius: rounded }}
     >
-      {treat === "polaroid" && (
-        <div className="absolute inset-0 bg-white p-2 pb-8">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={proxied(shot.url)}
-            alt=""
-            className="h-[calc(100%-0.5rem)] w-full object-cover"
-            onError={(e) => {
-              (e.currentTarget as HTMLImageElement).src = proxied(FALLBACK);
-            }}
-          />
-        </div>
-      )}
-      {treat !== "polaroid" && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={proxied(shot.url)}
-          alt=""
-          className="absolute inset-0 h-full w-full object-cover"
-          onError={(e) => {
-            (e.currentTarget as HTMLImageElement).src = proxied(FALLBACK);
-          }}
-        />
-      )}
-      {showTime && shot.time ? (
-        <span className="absolute top-3 left-3 z-10 rounded-md bg-[#FFB81C] px-2 py-1 font-hand text-[18px] font-bold text-[#003D79]">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={proxied(shot.url)}
+        alt=""
+        className="absolute inset-0 h-full w-full object-cover"
+        style={{ objectPosition }}
+        onError={(e) => {
+          const el = e.currentTarget as HTMLImageElement;
+          if (onFail) {
+            onFail(shot.url);
+            return;
+          }
+          if (!el.dataset.fallback) {
+            el.dataset.fallback = "1";
+            el.src = proxied(FALLBACK);
+          }
+        }}
+      />
+      {shot.time ? (
+        <span className="absolute top-2 left-2 rounded-md bg-[#FFB81C] px-2 py-0.5 text-[14px] font-bold text-[#003D79]">
           {shot.time}
         </span>
       ) : null}
@@ -119,392 +80,512 @@ function Shell({
       style={{
         width: W,
         height: H,
-        background: `linear-gradient(160deg, ${p.bg} 0%, ${p.bgAlt} 100%)`,
+        background: `linear-gradient(165deg, ${p.bg} 0%, ${p.bgAlt} 100%)`,
         color: p.ink,
         fontFamily: "var(--font-jakarta), ui-sans-serif, system-ui, sans-serif",
       }}
     >
       <div
         aria-hidden
-        className="pointer-events-none absolute -right-24 -top-16 h-[420px] w-[420px] rounded-[46%_54%_48%_52%]"
-        style={{ background: p.accent, opacity: 0.28 }}
+        className="pointer-events-none absolute -right-28 -top-24 h-[280px] w-[280px] rounded-[46%_54%_50%_50%]"
+        style={{ background: p.accent, opacity: 0.16 }}
       />
       <div
         aria-hidden
-        className="pointer-events-none absolute -bottom-28 -left-20 h-[460px] w-[460px] rounded-[54%_46%_50%_50%]"
-        style={{ background: p.accent2, opacity: 0.22 }}
+        className="pointer-events-none absolute -bottom-32 -left-28 h-[260px] w-[260px] rounded-[54%_46%_48%_52%]"
+        style={{ background: p.accent2, opacity: 0.12 }}
       />
-      <DoodleLayer palette={p} set={design.doodleSet} />
       <div className="relative z-10 h-full w-full">{children}</div>
+      {design.pageLabel ? (
+        <span
+          className="absolute right-[72px] bottom-[40px] z-20 text-[18px] font-semibold tracking-wide opacity-70"
+          style={{ color: p.ink }}
+        >
+          {design.pageLabel}
+        </span>
+      ) : null}
     </div>
   );
 }
 
-type LP = { design: ResolvedPosterDesign; content: PosterContent };
-
 function HeaderBlock({
   design,
-  content,
-  compact,
+  dateLabel,
+  compact = false,
 }: {
   design: ResolvedPosterDesign;
-  content: PosterContent;
+  dateLabel: string;
   compact?: boolean;
 }) {
   return (
-    <div className={compact ? "px-12 pt-10" : "px-12 pt-12"}>
+    <div>
       <span
-        className="inline-block rounded-full px-5 py-2 text-[18px] font-extrabold tracking-[0.18em]"
-        style={{ background: design.palette.accent, color: design.palette.bgAlt }}
+        className="inline-block rounded-full px-4 py-2 text-[15px] font-extrabold tracking-[0.16em]"
+        style={{ background: design.palette.accent, color: design.palette.bg }}
       >
         {design.modeLabel}
       </span>
       <p
-        className="mt-4 font-display font-semibold leading-[0.95] tracking-[-0.03em]"
-        style={{ fontSize: compact ? 54 : 64 }}
+        className="mt-3 font-display font-semibold leading-[1.05]"
+        style={{ fontSize: compact ? 34 : 42 }}
       >
         {design.title}
       </p>
-      <p className="mt-3 font-hand text-[34px]" style={{ color: design.palette.accent }}>
-        {content.dateLabel}
-      </p>
       <p
-        className="mt-2 font-display font-semibold leading-[1.02]"
-        style={{ fontSize: nameSize(content.branchName) }}
+        className="mt-2 font-medium leading-snug"
+        style={{ fontSize: compact ? 18 : 22, color: design.palette.muted }}
       >
-        {content.branchName}
+        {dateLabel}
       </p>
-      <p className="mt-2 text-[22px] font-semibold opacity-80">{design.areaLabel}</p>
+      <div className="mt-3">
+        {design.branchLines.map((line) => (
+          <p
+            key={line}
+            className="font-display font-semibold leading-[1.05] tracking-[-0.02em]"
+            style={{ fontSize: design.branchFontSize }}
+          >
+            {line}
+          </p>
+        ))}
+      </div>
+      <p className="mt-2 text-[17px] font-semibold tracking-[0.06em] uppercase opacity-80">
+        {design.areaLabel}
+      </p>
     </div>
   );
 }
 
-function ScrapbookDiary({ design, content }: LP) {
-  const photos = shotsOf(content, 6);
-  const r = design.rotateSet;
-  return (
-    <Shell design={design}>
-      <HeaderBlock design={design} content={content} />
-      <div className="absolute inset-x-8 top-[430px] grid grid-cols-3 gap-4">
-        {photos.slice(0, 6).map((s, i) => (
-          <div key={`${s.url}-${i}`} className="relative">
-            <PaperTape
-              color={design.palette.tape}
-              className={`left-1/2 top-[-8px] z-20 -translate-x-1/2 ${i % 2 ? "rotate-6" : "-rotate-6"}`}
-            />
-            <PhotoFrame
-              shot={s}
-              treat="polaroid"
-              rotate={r[i] || 0}
-              showTime={Boolean(s.time)}
-              className="aspect-[3/4] w-full"
-            />
-          </div>
-        ))}
-      </div>
-      <p className="absolute bottom-16 left-12 font-hand text-[36px]" style={{ color: design.palette.accent }}>
-        today&apos;s merchant vibes ♡
-      </p>
-    </Shell>
-  );
-}
+type LP = {
+  design: ResolvedPosterDesign;
+  content: PosterContent;
+  onPhotoFail?: (url: string) => void;
+};
 
-function BoldCutout({ design, content }: LP) {
-  const [a, b] = shotsOf(content, 2);
+function SoloHero({ design, content, onPhotoFail }: LP) {
+  const hero = design.shots[0];
   return (
     <Shell design={design}>
-      <div className="absolute inset-x-0 top-16 px-12 text-center">
-        <p className="font-hand text-[40px]" style={{ color: design.palette.accent }}>
-          {design.modeLabel}
-        </p>
-        <p className="mt-2 font-display text-[70px] leading-none font-semibold">{design.title}</p>
-      </div>
-      <PhotoFrame
-        shot={a!}
-        treat="organic"
-        className="absolute top-[260px] left-1/2 h-[620px] w-[520px] -translate-x-1/2"
+      {hero && (
+        <Photo
+          shot={hero}
+          rounded="0"
+          className="absolute top-0 left-0 h-[72%] w-full"
+          objectPosition="center 28%"
+          onFail={onPhotoFail}
+        />
+      )}
+      <div
+        className="absolute inset-x-0"
+        style={{
+          top: "52%",
+          bottom: 0,
+          background: `linear-gradient(180deg, transparent 0%, ${design.palette.bg} 32%)`,
+        }}
       />
-      <PhotoFrame
-        shot={b!}
-        treat="round"
-        rotate={-6}
-        className="absolute right-16 bottom-44 h-[240px] w-[240px]"
-      />
-      <div className="absolute inset-x-12 bottom-16 text-center">
-        <p className="font-display text-[56px] leading-none font-semibold">{content.branchName}</p>
-        <p className="mt-3 text-[24px] opacity-85">
-          {content.dateLabel} · {design.areaLabel}
-        </p>
+      <div
+        className="absolute inset-x-0 overflow-hidden"
+        style={{ top: "58%", paddingLeft: S, paddingRight: S }}
+      >
+        <HeaderBlock design={design} dateLabel={content.dateLabel} />
       </div>
     </Shell>
   );
 }
 
-function ColorfulFb({ design, content }: LP) {
-  const photos = shotsOf(content, 3);
+function SplitPair({ design, content, onPhotoFail }: LP) {
+  const [a, b] = design.shots;
   return (
     <Shell design={design}>
       <div
-        className="absolute top-24 left-10 right-10 rounded-[40px] p-8"
-        style={{ background: design.palette.cream, color: design.palette.ink === "#FFFFFF" ? "#003D79" : design.palette.ink }}
+        className="grid grid-cols-2 gap-3"
+        style={{
+          height: H * 0.52,
+          paddingLeft: S,
+          paddingRight: S,
+          paddingTop: S,
+        }}
       >
-        <p className="font-hand text-[36px]" style={{ color: design.palette.accent2 }}>
-          {design.modeLabel} · Merchant Activity
-        </p>
-        <p className="mt-2 font-display text-[58px] leading-[1.02] font-semibold">{content.branchName}</p>
-        <p className="mt-2 text-[24px]">{content.dateLabel}</p>
+        {a && (
+          <Photo shot={a} className="h-full min-h-0 w-full" onFail={onPhotoFail} />
+        )}
+        {b && (
+          <Photo shot={b} className="h-full min-h-0 w-full" onFail={onPhotoFail} />
+        )}
       </div>
-      <PhotoFrame shot={photos[0]!} treat="soft" rotate={-3} className="absolute top-[420px] left-10 h-[420px] w-[340px]" />
-      <PhotoFrame shot={photos[1]!} treat="round" className="absolute top-[390px] right-12 h-[300px] w-[300px]" />
-      <PhotoFrame shot={photos[2]!} treat="torn" rotate={4} className="absolute bottom-28 left-[340px] h-[280px] w-[360px]" />
-      <p className="absolute right-12 bottom-14 font-hand text-[32px]">{design.areaLabel}</p>
-    </Shell>
-  );
-}
-
-function MagazineCollage({ design, content }: LP) {
-  const photos = shotsOf(content, 4);
-  return (
-    <Shell design={design}>
-      <PhotoFrame shot={photos[0]!} treat="bleed" className="absolute top-0 left-0 h-[55%] w-[58%]" />
-      <PhotoFrame shot={photos[1]!} treat="soft" rotate={3} className="absolute top-8 right-8 h-[320px] w-[280px]" />
-      <div className="absolute bottom-0 left-0 right-0 h-[48%] px-12 pt-10" style={{ background: design.palette.bg }}>
-        <p className="font-display text-[62px] leading-none font-semibold">{design.title}</p>
-        <p className="mt-4 font-display text-[52px] leading-[1.05] font-semibold" style={{ color: design.palette.accent }}>
-          {content.branchName}
-        </p>
-        <p className="mt-4 text-[26px]">{content.dateLabel} · {design.areaLabel}</p>
-        <div className="mt-6 flex gap-4">
-          <PhotoFrame shot={photos[2]!} treat="soft" className="h-[180px] w-[180px]" />
-          <PhotoFrame shot={photos[3]!} treat="round" className="h-[180px] w-[180px]" />
-        </div>
+      <div
+        className="overflow-hidden"
+        style={{
+          height: H * 0.48 - S,
+          paddingLeft: S,
+          paddingRight: S,
+          paddingTop: 28,
+        }}
+      >
+        <HeaderBlock design={design} dateLabel={content.dateLabel} />
       </div>
     </Shell>
   );
 }
 
-function PhotoWall({ design, content }: LP) {
-  const photos = shotsOf(content, 6);
-  const r = design.rotateSet;
+function HeroSupport({ design, content, onPhotoFail }: LP) {
+  const [hero, a, b] = design.shots;
   return (
     <Shell design={design}>
-      <HeaderBlock design={design} content={content} compact />
-      <div className="absolute inset-x-8 top-[400px] columns-2 gap-4 space-y-4">
-        {photos.map((s, i) => (
-          <PhotoFrame
+      {hero && (
+        <Photo
+          shot={hero}
+          rounded="0"
+          className="absolute top-0 left-0 h-[62%] w-full"
+          objectPosition="center 30%"
+          onFail={onPhotoFail}
+        />
+      )}
+      <div
+        className="absolute inset-x-0"
+        style={{
+          top: "42%",
+          bottom: 0,
+          background: `linear-gradient(180deg, transparent 0%, ${design.palette.bg} 28%)`,
+        }}
+      />
+      <div
+        className="absolute inset-x-0 overflow-hidden"
+        style={{ top: "48%", bottom: 0, paddingLeft: S, paddingRight: S }}
+      >
+        <HeaderBlock design={design} dateLabel={content.dateLabel} compact />
+        {(a || b) && (
+          <div className="mt-4 flex gap-3">
+            {a && (
+              <Photo
+                shot={a}
+                className="h-[150px] w-[150px] shrink-0"
+                onFail={onPhotoFail}
+              />
+            )}
+            {b && (
+              <Photo
+                shot={b}
+                className="h-[150px] w-[150px] shrink-0"
+                onFail={onPhotoFail}
+              />
+            )}
+          </div>
+        )}
+      </div>
+    </Shell>
+  );
+}
+
+function EditorialCollage({ design, content, onPhotoFail }: LP) {
+  const shots = design.shots.slice(0, 4);
+  return (
+    <Shell design={design}>
+      <div
+        className="overflow-hidden"
+        style={{
+          height: H * 0.2,
+          paddingLeft: S,
+          paddingRight: S,
+          paddingTop: S - 8,
+        }}
+      >
+        <HeaderBlock design={design} dateLabel={content.dateLabel} compact />
+      </div>
+      <div
+        className="grid grid-cols-2 gap-3"
+        style={{
+          height: H * 0.62,
+          paddingLeft: S,
+          paddingRight: S,
+          gridTemplateRows: shots.length >= 4 ? "1fr 1fr 180px" : "1.25fr 1fr",
+        }}
+      >
+        {shots[0] && (
+          <Photo
+            shot={shots[0]}
+            className="row-span-2 h-full min-h-0 w-full"
+            onFail={onPhotoFail}
+          />
+        )}
+        {shots[1] && (
+          <Photo
+            shot={shots[1]}
+            className="h-full min-h-0 w-full"
+            onFail={onPhotoFail}
+          />
+        )}
+        {shots[2] && (
+          <Photo
+            shot={shots[2]}
+            className="h-full min-h-0 w-full"
+            onFail={onPhotoFail}
+          />
+        )}
+        {shots[3] && (
+          <Photo
+            shot={shots[3]}
+            className="col-span-2 h-full min-h-0 w-full"
+            onFail={onPhotoFail}
+          />
+        )}
+      </div>
+      <div
+        className="flex items-center"
+        style={{ height: H * 0.18, paddingLeft: S, paddingRight: S }}
+      >
+        <p className="text-[20px] font-semibold opacity-80">{design.areaLabel}</p>
+      </div>
+    </Shell>
+  );
+}
+
+function ScrapbookGrid({ design, content, onPhotoFail }: LP) {
+  const shots = design.shots.slice(0, 6);
+  const n = Math.max(shots.length, 1);
+  const cols = n <= 4 ? 2 : 3;
+  return (
+    <Shell design={design}>
+      <div
+        className="overflow-hidden"
+        style={{
+          height: H * 0.22,
+          paddingLeft: S,
+          paddingRight: S,
+          paddingTop: S - 8,
+        }}
+      >
+        <HeaderBlock design={design} dateLabel={content.dateLabel} compact />
+      </div>
+      <div
+        className="grid gap-3"
+        style={{
+          height: H * 0.6,
+          paddingLeft: S,
+          paddingRight: S,
+          gridTemplateColumns: `repeat(${cols}, 1fr)`,
+          gridAutoRows: "1fr",
+        }}
+      >
+        {shots.map((s, i) => (
+          <Photo
             key={`${s.url}-${i}`}
             shot={s}
-            treat={i % 3 === 0 ? "torn" : i % 2 ? "soft" : "polaroid"}
-            rotate={r[i] || 0}
-            showTime={Boolean(s.time)}
-            className={i % 2 ? "aspect-square w-full break-inside-avoid" : "aspect-[4/5] w-full break-inside-avoid"}
+            className="h-full min-h-0 w-full"
+            onFail={onPhotoFail}
           />
         ))}
       </div>
+      <div
+        className="flex items-end"
+        style={{
+          height: H * 0.18,
+          paddingLeft: S,
+          paddingRight: S,
+          paddingBottom: S,
+        }}
+      >
+        <p className="font-hand text-[26px]" style={{ color: design.palette.accent }}>
+          Merchant Activity
+        </p>
+      </div>
     </Shell>
   );
 }
 
-function TornPaper({ design, content }: LP) {
-  const photos = shotsOf(content, 4);
+/** 6–9 photos: 1 dominant + tile wall */
+function PhotoWall({ design, content, onPhotoFail }: LP) {
+  const [hero, ...rest] = design.shots.slice(0, 9);
+  const tiles = rest.slice(0, 8);
   return (
     <Shell design={design}>
       <div
-        className="absolute top-16 left-10 right-10 rounded-[28px_60px_24px_52px] p-8 shadow-xl"
-        style={{ background: design.palette.cream, color: "#003D79" }}
+        className="overflow-hidden"
+        style={{
+          height: H * 0.18,
+          paddingLeft: S,
+          paddingRight: S,
+          paddingTop: S - 10,
+        }}
       >
-        <p className="font-hand text-[38px]" style={{ color: design.palette.accent2 }}>Merchant Activity</p>
-        <p className="mt-1 font-display text-[56px] leading-none font-semibold">{content.branchName}</p>
-        <p className="mt-3 text-[24px]">{content.dateLabel}</p>
+        <HeaderBlock design={design} dateLabel={content.dateLabel} compact />
       </div>
-      <PhotoFrame shot={photos[0]!} treat="torn" rotate={-2} className="absolute top-[360px] left-8 h-[360px] w-[460px]" />
-      <PhotoFrame shot={photos[1]!} treat="torn" rotate={3} className="absolute top-[340px] right-8 h-[300px] w-[300px]" />
-      <PhotoFrame shot={photos[2]!} treat="torn" rotate={-4} className="absolute bottom-36 left-16 h-[240px] w-[280px]" />
-      <PhotoFrame shot={photos[3]!} treat="torn" rotate={2} className="absolute right-12 bottom-28 h-[260px] w-[340px]" />
-      <p className="absolute bottom-12 left-12 font-hand text-[30px]">{design.areaLabel}</p>
-    </Shell>
-  );
-}
-
-function BigType({ design, content }: LP) {
-  const [a, b] = shotsOf(content, 2);
-  const lines = branchNameLines(content.branchName, 12);
-  return (
-    <Shell design={design}>
-      <PhotoFrame shot={a!} treat="soft" className="absolute top-20 right-10 h-[380px] w-[300px] rotate-3" />
-      <div className="absolute top-24 left-10 max-w-[620px]">
-        <p className="font-hand text-[40px]" style={{ color: design.palette.accent }}>{design.modeLabel}</p>
-        <p className="mt-2 text-[28px] font-semibold opacity-85">{design.title}</p>
-        {lines.map((l) => (
-          <p key={l} className="font-display leading-[0.92] font-semibold tracking-[-0.04em]" style={{ fontSize: nameSize(content.branchName, true) }}>
-            {l}
-          </p>
-        ))}
-      </div>
-      <PhotoFrame shot={b!} treat="organic" className="absolute bottom-36 left-12 h-[420px] w-[420px]" />
-      <p className="absolute right-12 bottom-20 max-w-[360px] text-right text-[28px] font-semibold">
-        {content.dateLabel}
-        <br />
-        <span className="font-hand text-[34px]" style={{ color: design.palette.accent }}>{design.areaLabel}</span>
-      </p>
-    </Shell>
-  );
-}
-
-function PlayfulGeometric({ design, content }: LP) {
-  const photos = shotsOf(content, 3);
-  return (
-    <Shell design={design}>
-      <div className="absolute top-20 left-10 h-40 w-40 rotate-12 rounded-[28px]" style={{ background: design.palette.accent }} />
-      <div className="absolute top-40 right-16 h-28 w-28 rounded-full" style={{ background: design.palette.accent2 }} />
-      <HeaderBlock design={design} content={content} compact />
-      <PhotoFrame shot={photos[0]!} treat="soft" rotate={-3} className="absolute top-[440px] left-10 h-[360px] w-[300px]" />
-      <PhotoFrame shot={photos[1]!} treat="round" className="absolute top-[420px] right-[80px] h-[280px] w-[280px]" />
-      <PhotoFrame shot={photos[2]!} treat="soft" rotate={4} className="absolute bottom-24 left-[280px] h-[260px] w-[420px]" />
-    </Shell>
-  );
-}
-
-function PhotoStrip({ design, content }: LP) {
-  const photos = shotsOf(content, 5);
-  return (
-    <Shell design={design}>
-      <div className="absolute top-16 left-10 right-10">
-        <p className="font-display text-[60px] leading-none font-semibold">{design.title}</p>
-        <p className="mt-3 font-hand text-[36px]" style={{ color: design.palette.accent }}>{content.dateLabel}</p>
-        <p className="mt-2 font-display text-[48px] font-semibold">{content.branchName}</p>
-      </div>
-      <div className="absolute inset-x-10 top-[360px] flex gap-3 overflow-hidden rounded-[28px] bg-white/20 p-3">
-        {photos.map((s, i) => (
-          <PhotoFrame key={`${s.url}-${i}`} shot={s} treat="soft" className="h-[520px] w-[190px] shrink-0" />
-        ))}
-      </div>
-      <p className="absolute bottom-14 left-12 font-hand text-[32px]">{design.areaLabel}</p>
-    </Shell>
-  );
-}
-
-function OrganicCollage({ design, content }: LP) {
-  const photos = shotsOf(content, 5);
-  const r = design.rotateSet;
-  return (
-    <Shell design={design}>
-      <HeaderBlock design={design} content={content} compact />
-      <PhotoFrame shot={photos[0]!} treat="organic" rotate={r[0]} className="absolute top-[390px] left-8 h-[340px] w-[340px]" />
-      <PhotoFrame shot={photos[1]!} treat="organic" rotate={r[1]} className="absolute top-[370px] right-10 h-[300px] w-[300px]" />
-      <PhotoFrame shot={photos[2]!} treat="organic" rotate={r[2]} className="absolute top-[700px] left-[200px] h-[280px] w-[280px]" />
-      <PhotoFrame shot={photos[3]!} treat="round" className="absolute right-16 bottom-28 h-[220px] w-[220px]" />
-      <PhotoFrame shot={photos[4]!} treat="organic" rotate={r[4]} className="absolute bottom-24 left-10 h-[200px] w-[240px]" />
-    </Shell>
-  );
-}
-
-function SocialCampaign({ design, content }: LP) {
-  const [a, b, c] = shotsOf(content, 3);
-  return (
-    <Shell design={design}>
-      <div className="absolute top-20 left-12 max-w-[700px]">
-        <p className="font-display text-[78px] leading-[0.92] font-semibold tracking-[-0.04em]">
-          Merchant
-          <br />
-          Activity
-        </p>
-        <p className="mt-4 font-hand text-[40px]" style={{ color: design.palette.accent }}>
-          {content.branchName}
-        </p>
-        <p className="mt-2 text-[26px] font-semibold">{content.dateLabel}</p>
-      </div>
-      <PhotoFrame shot={a!} treat="soft" className="absolute top-[380px] right-8 h-[520px] w-[420px]" />
-      <PhotoFrame shot={b!} treat="round" rotate={-5} className="absolute bottom-40 left-10 h-[260px] w-[260px]" />
-      <PhotoFrame shot={c!} treat="torn" rotate={4} className="absolute bottom-28 left-[300px] h-[200px] w-[240px]" />
-      <p className="absolute bottom-12 right-12 font-hand text-[30px]">{design.areaLabel}</p>
-    </Shell>
-  );
-}
-
-function DoodleDiary({ design, content }: LP) {
-  const photos = shotsOf(content, 5);
-  return (
-    <Shell design={design}>
-      <HeaderBlock design={design} content={content} compact />
-      <p className="absolute top-[360px] left-14 font-hand text-[34px] -rotate-2" style={{ color: design.palette.accent }}>
-        field notes →
-      </p>
-      <div className="absolute inset-x-10 top-[420px] grid grid-cols-2 gap-5">
-        {photos.slice(0, 4).map((s, i) => (
-          <div key={`${s.url}-${i}`} className="relative">
-            <PhotoFrame shot={s} treat="polaroid" rotate={design.rotateSet[i] || 0} showTime={Boolean(s.time)} className="aspect-[4/5] w-full" />
-            <p className="mt-2 font-hand text-[26px]" style={{ color: design.palette.accent }}>
-              {s.time ? `at ${s.time}` : "merchant stop"}
-            </p>
-          </div>
-        ))}
-      </div>
-      <PhotoFrame shot={photos[4]!} treat="round" className="absolute right-10 bottom-16 h-[180px] w-[180px]" />
-    </Shell>
-  );
-}
-
-function FullBleedHero({ design, content }: LP) {
-  const [hero, a, b] = shotsOf(content, 3);
-  return (
-    <Shell design={design}>
-      <PhotoFrame shot={hero!} treat="bleed" className="absolute inset-0 h-full w-full rounded-none" />
-      <div className="absolute inset-0 bg-gradient-to-t from-[#001428]/90 via-[#001428]/25 to-transparent" />
-      <div className="absolute inset-x-12 bottom-16 text-white">
-        <p className="font-hand text-[36px]" style={{ color: design.palette.accent }}>{design.modeLabel}</p>
-        <p className="mt-2 font-display text-[64px] leading-none font-semibold">{design.title}</p>
-        <p className="mt-4 font-display text-[48px] font-semibold">{content.branchName}</p>
-        <p className="mt-3 text-[24px] opacity-90">{content.dateLabel} · {design.areaLabel}</p>
-        <div className="mt-6 flex gap-4">
-          <PhotoFrame shot={a!} treat="soft" className="h-[140px] w-[140px]" />
-          <PhotoFrame shot={b!} treat="soft" className="h-[140px] w-[140px]" />
+      <div
+        style={{
+          height: H * 0.68,
+          paddingLeft: S,
+          paddingRight: S,
+          display: "grid",
+          gridTemplateColumns: "1.35fr 1fr",
+          gap: 12,
+        }}
+      >
+        {hero && (
+          <Photo
+            shot={hero}
+            className="h-full min-h-0 w-full"
+            onFail={onPhotoFail}
+          />
+        )}
+        <div
+          className="grid gap-2"
+          style={{
+            gridTemplateColumns: tiles.length > 4 ? "1fr 1fr" : "1fr 1fr",
+            gridAutoRows: "1fr",
+          }}
+        >
+          {tiles.map((s, i) => (
+            <Photo
+              key={`${s.url}-${i}`}
+              shot={s}
+              className="h-full min-h-0 w-full"
+              rounded="16px"
+              onFail={onPhotoFail}
+            />
+          ))}
         </div>
       </div>
-    </Shell>
-  );
-}
-
-function ModularFeed({ design, content }: LP) {
-  const photos = shotsOf(content, 5);
-  return (
-    <Shell design={design}>
-      <div className="absolute inset-8 grid grid-cols-6 grid-rows-6 gap-3">
-        <div className="col-span-4 row-span-2 flex flex-col justify-center rounded-[28px] p-6" style={{ background: design.palette.cream, color: "#003D79" }}>
-          <p className="font-hand text-[30px]" style={{ color: design.palette.accent2 }}>{design.modeLabel}</p>
-          <p className="font-display text-[42px] leading-none font-semibold">{content.branchName}</p>
-          <p className="mt-2 text-[20px]">{content.dateLabel}</p>
-        </div>
-        <PhotoFrame shot={photos[0]!} treat="soft" className="col-span-2 row-span-2 h-full" />
-        <PhotoFrame shot={photos[1]!} treat="soft" className="col-span-3 row-span-2 h-full" />
-        <PhotoFrame shot={photos[2]!} treat="round" className="col-span-3 row-span-2 h-full" />
-        <PhotoFrame shot={photos[3]!} treat="torn" className="col-span-2 row-span-2 h-full" />
-        <div className="col-span-2 row-span-2 flex items-center justify-center rounded-[28px] p-4 text-center" style={{ background: design.palette.accent, color: design.palette.bgAlt }}>
-          <p className="font-hand text-[34px] leading-tight">{design.areaLabel}</p>
-        </div>
-        <PhotoFrame shot={photos[4]!} treat="soft" className="col-span-2 row-span-2 h-full" />
+      <div
+        className="flex items-center"
+        style={{ height: H * 0.14, paddingLeft: S }}
+      >
+        <p className="text-[18px] font-semibold opacity-80">{design.areaLabel}</p>
       </div>
     </Shell>
   );
 }
 
-function ExperimentalPoster({ design, content }: LP) {
-  const photos = shotsOf(content, 4);
+/** 8–12 photos: contact-sheet with one dominant */
+function DenseRecap({ design, content, onPhotoFail }: LP) {
+  const shots = design.shots.slice(0, 12);
+  const [hero, ...rest] = shots;
   return (
     <Shell design={design}>
-      <p className="absolute top-16 left-10 font-display text-[90px] leading-[0.85] font-semibold tracking-[-0.05em]">
-        MERCHANT
-        <br />
-        <span style={{ color: design.palette.accent }}>ACTIVITY</span>
-      </p>
-      <PhotoFrame shot={photos[0]!} treat="soft" rotate={-4} className="absolute top-[280px] right-8 h-[420px] w-[340px]" />
-      <PhotoFrame shot={photos[1]!} treat="organic" className="absolute top-[520px] left-10 h-[340px] w-[340px]" />
-      <PhotoFrame shot={photos[2]!} treat="round" rotate={5} className="absolute right-[200px] bottom-40 h-[220px] w-[220px]" />
-      <PhotoFrame shot={photos[3]!} treat="torn" rotate={-2} className="absolute bottom-28 left-[400px] h-[200px] w-[260px]" />
-      <div className="absolute bottom-14 left-12">
-        <p className="font-display text-[42px] font-semibold">{content.branchName}</p>
-        <p className="mt-1 font-hand text-[30px]" style={{ color: design.palette.accent }}>
-          {content.dateLabel} · {design.areaLabel}
+      <div
+        className="overflow-hidden"
+        style={{
+          height: H * 0.16,
+          paddingLeft: S,
+          paddingRight: S,
+          paddingTop: S - 12,
+        }}
+      >
+        <HeaderBlock design={design} dateLabel={content.dateLabel} compact />
+      </div>
+      <div
+        style={{
+          height: H * 0.7,
+          paddingLeft: S,
+          paddingRight: S,
+          display: "flex",
+          flexDirection: "column",
+          gap: 10,
+        }}
+      >
+        {hero && (
+          <Photo
+            shot={hero}
+            className="h-[280px] w-full shrink-0"
+            onFail={onPhotoFail}
+          />
+        )}
+        <div
+          className="grid min-h-0 flex-1 gap-2"
+          style={{
+            gridTemplateColumns: "repeat(4, 1fr)",
+            gridAutoRows: "1fr",
+          }}
+        >
+          {rest.map((s, i) => (
+            <Photo
+              key={`${s.url}-${i}`}
+              shot={s}
+              className="h-full min-h-0 w-full"
+              rounded="14px"
+              onFail={onPhotoFail}
+            />
+          ))}
+        </div>
+      </div>
+      <div
+        className="flex items-center"
+        style={{ height: H * 0.14, paddingLeft: S }}
+      >
+        <p className="text-[18px] font-semibold opacity-75">{content.dateLabel}</p>
+      </div>
+    </Shell>
+  );
+}
+
+function ClosingHighlight({ design, content, onPhotoFail }: LP) {
+  const shots = design.shots.slice(0, 5);
+  const [a, b, c, d, e] = shots;
+  return (
+    <Shell design={design}>
+      <div
+        className="overflow-hidden"
+        style={{
+          height: H * 0.28,
+          paddingLeft: S,
+          paddingRight: S,
+          paddingTop: S - 8,
+        }}
+      >
+        <HeaderBlock design={design} dateLabel={content.dateLabel} />
+      </div>
+      <div
+        className="grid gap-3"
+        style={{
+          height: H * 0.56,
+          paddingLeft: S,
+          paddingRight: S,
+          gridTemplateColumns: "1.2fr 1fr",
+          gridTemplateRows: "1.1fr 1fr",
+        }}
+      >
+        {a && (
+          <Photo
+            shot={a}
+            className="row-span-2 h-full min-h-0 w-full"
+            onFail={onPhotoFail}
+          />
+        )}
+        {b && (
+          <Photo shot={b} className="h-full min-h-0 w-full" onFail={onPhotoFail} />
+        )}
+        <div className="grid grid-cols-2 gap-3 min-h-0">
+          {c && (
+            <Photo
+              shot={c}
+              className="h-full min-h-0 w-full"
+              onFail={onPhotoFail}
+            />
+          )}
+          {d && (
+            <Photo
+              shot={d}
+              className="h-full min-h-0 w-full"
+              onFail={onPhotoFail}
+            />
+          )}
+          {!d && e && (
+            <Photo
+              shot={e}
+              className="h-full min-h-0 w-full"
+              onFail={onPhotoFail}
+            />
+          )}
+        </div>
+      </div>
+      <div
+        className="flex items-end"
+        style={{
+          height: H * 0.16,
+          paddingLeft: S,
+          paddingBottom: S,
+        }}
+      >
+        <p className="font-hand text-[28px]" style={{ color: design.palette.accent }}>
+          Merchant Activity
         </p>
       </div>
     </Shell>
@@ -515,32 +596,29 @@ const LAYOUTS: Record<
   ResolvedPosterDesign["familyId"],
   (p: LP) => ReactElement
 > = {
-  "scrapbook-diary": ScrapbookDiary,
-  "bold-cutout": BoldCutout,
-  "colorful-fb": ColorfulFb,
-  "magazine-collage": MagazineCollage,
+  "solo-hero": SoloHero,
+  "split-pair": SplitPair,
+  "hero-support": HeroSupport,
+  "editorial-collage": EditorialCollage,
+  "scrapbook-grid": ScrapbookGrid,
   "photo-wall": PhotoWall,
-  "torn-paper": TornPaper,
-  "big-type": BigType,
-  "playful-geometric": PlayfulGeometric,
-  "photo-strip": PhotoStrip,
-  "organic-collage": OrganicCollage,
-  "social-campaign": SocialCampaign,
-  "doodle-diary": DoodleDiary,
-  "full-bleed-hero": FullBleedHero,
-  "modular-feed": ModularFeed,
-  "experimental-poster": ExperimentalPoster,
+  "dense-recap": DenseRecap,
+  "closing-highlight": ClosingHighlight,
 };
 
 export function PosterCampaignCanvas({
   design,
   content,
+  onPhotoFail,
 }: {
   design: ResolvedPosterDesign;
   content: PosterContent;
+  onPhotoFail?: (url: string) => void;
 }) {
-  const Layout = LAYOUTS[design.familyId] || ScrapbookDiary;
-  return <Layout design={design} content={content} />;
+  const Layout = LAYOUTS[design.familyId] || SoloHero;
+  return (
+    <Layout design={design} content={content} onPhotoFail={onPhotoFail} />
+  );
 }
 
 export const POSTER_WIDTH = W;

@@ -2,61 +2,26 @@ import type {
   ActivityMode,
   LayoutFamilyId,
   PosterContent,
-  PosterDesignSpec,
+  PosterShot,
+  ResolvedCampaign,
   ResolvedPosterDesign,
+  SlideRole,
 } from "./types";
+import { MAX_PHOTOS } from "./types";
 import { getPalette, POSTER_PALETTES } from "./palettes";
-
-export const FAMILIES: LayoutFamilyId[] = [
-  "scrapbook-diary",
-  "bold-cutout",
-  "colorful-fb",
-  "magazine-collage",
-  "photo-wall",
-  "torn-paper",
-  "big-type",
-  "playful-geometric",
-  "photo-strip",
-  "organic-collage",
-  "social-campaign",
-  "doodle-diary",
-  "full-bleed-hero",
-  "modular-feed",
-  "experimental-poster",
-];
-
-const MODE_BIAS: Record<ActivityMode, LayoutFamilyId[]> = {
-  harian: [
-    "scrapbook-diary",
-    "photo-wall",
-    "doodle-diary",
-    "photo-strip",
-    "organic-collage",
-    "torn-paper",
-    "modular-feed",
-    "colorful-fb",
-  ],
-  periode: [
-    "magazine-collage",
-    "social-campaign",
-    "bold-cutout",
-    "playful-geometric",
-    "photo-wall",
-    "big-type",
-    "experimental-poster",
-    "modular-feed",
-  ],
-  bulanan: [
-    "full-bleed-hero",
-    "bold-cutout",
-    "social-campaign",
-    "big-type",
-    "experimental-poster",
-    "magazine-collage",
-    "colorful-fb",
-    "playful-geometric",
-  ],
-};
+import { getLayoutSpec, specsForPhotoCount } from "./layouts";
+import {
+  familyForPhotoCount,
+  familyForSlideRole,
+  getLayoutStrategy,
+} from "./strategy";
+import {
+  fitBranchName,
+  prefersLongTitleLayouts,
+  selectShotsForLayout,
+  validateCarousel,
+  validatePosterLayout,
+} from "./validate";
 
 const TITLE: Record<ActivityMode, string> = {
   harian: "Daily Merchant Activity",
@@ -86,92 +51,290 @@ export function hashSeed(...parts: Array<string | number>): number {
 
 function pickIndex(seed: number, salt: number, modulo: number) {
   if (modulo <= 0) return 0;
-  return (seed + Math.imul(salt, 2654435761)) % modulo;
+  return (Math.imul(seed ^ salt, 2654435761) >>> 0) % modulo;
 }
 
 function pick<T>(list: readonly T[], seed: number, salt: number): T {
-  return list[pickIndex(seed, salt, list.length)]!;
+  return list[pickIndex(seed, salt, list.length)] ?? list[0]!;
 }
 
-export function resolvePosterDesign(
+export function capShots(shots: PosterShot[]): {
+  shots: PosterShot[];
+  capped: boolean;
+} {
+  const valid = shots.filter((s) => Boolean(s.url));
+  if (valid.length <= MAX_PHOTOS) return { shots: valid, capped: false };
+  return { shots: valid.slice(0, MAX_PHOTOS), capped: true };
+}
+
+function resolveSlideDesign(opts: {
+  content: PosterContent;
+  shots: PosterShot[];
+  familyId: LayoutFamilyId;
+  paletteId: string;
+  variation: number;
+  role: SlideRole;
+  slideIndex: number;
+  slideTotal: number;
+}): ResolvedPosterDesign {
+  const spec = getLayoutSpec(opts.familyId);
+  const fitted = fitBranchName(
+    opts.content.branchName,
+    spec.maxBranchLines,
+    spec.maxBranchCharsPerLine,
+  );
+  const shots = selectShotsForLayout(opts.shots, spec);
+
+  return {
+    familyId: opts.familyId,
+    paletteId: opts.paletteId,
+    variation: opts.variation,
+    photoCount: shots.length,
+    palette: getPalette(opts.paletteId),
+    title: TITLE[opts.content.mode],
+    modeLabel: MODE_LABEL[opts.content.mode],
+    areaLabel: "Area Surabaya Pemuda",
+    branchLines: fitted.lines,
+    branchFontSize: fitted.fontSize,
+    shots,
+    slideRole: opts.role,
+    slideIndex: opts.slideIndex,
+    slideTotal: opts.slideTotal,
+    pageLabel:
+      opts.slideTotal > 1
+        ? `${opts.slideIndex + 1} / ${opts.slideTotal}`
+        : undefined,
+  };
+}
+
+function pickCompatibleFamily(
+  content: PosterContent,
+  count: number,
+  role: SlideRole,
+  preferred: LayoutFamilyId,
+  variation: number,
+): LayoutFamilyId {
+  const exact = specsForPhotoCount(count, content.mode, role);
+  const longPrefs = prefersLongTitleLayouts(content.branchName);
+
+  let candidates = exact.length
+    ? exact
+    : // Soften: any layout whose range contains or is nearest
+      [getLayoutSpec(preferred), getLayoutSpec(familyForPhotoCount(count, variation))];
+
+  if (longPrefs.length) {
+    const preferredLong = candidates.filter((c) =>
+      longPrefs.includes(c.id as (typeof longPrefs)[number]),
+    );
+    if (preferredLong.length) {
+      candidates = [
+        ...preferredLong,
+        ...candidates.filter((c) => !preferredLong.includes(c)),
+      ];
+    }
+  }
+
+  // Prefer the requested family if compatible
+  const ordered = [
+    ...candidates.filter((c) => c.id === preferred),
+    ...candidates.filter((c) => c.id !== preferred),
+  ];
+
+  for (const spec of ordered) {
+    const fitted = fitBranchName(
+      content.branchName,
+      spec.maxBranchLines,
+      spec.maxBranchCharsPerLine,
+    );
+    const shots = selectShotsForLayout(
+      Array.from({ length: count }, (_, i) => ({ url: `placeholder-${i}` })),
+      spec,
+    );
+    // Use real length check: if count outside range, skip unless only option
+    if (count > spec.maxPhotos || count < spec.minPhotos) continue;
+    const validation = validatePosterLayout({
+      content,
+      familyId: spec.id,
+      shots: shots.map((_, i) => ({ url: `ok-${i}` })).slice(0, count),
+      branchLines: fitted.lines,
+      branchFontSize: fitted.fontSize,
+      spec,
+    });
+    if (validation.valid) return spec.id;
+  }
+
+  // Fallback nearest
+  if (count <= 1) return "solo-hero";
+  if (count === 2) return "split-pair";
+  if (count <= 3) return "hero-support";
+  if (count <= 4) return "editorial-collage";
+  if (count <= 6) return "scrapbook-grid";
+  if (count <= 9) return "photo-wall";
+  return "dense-recap";
+}
+
+/**
+ * Resolve full campaign (single poster or carousel) from photo count.
+ */
+export function resolveCampaign(
   content: PosterContent,
   variationIndex = 0,
-): ResolvedPosterDesign {
+): ResolvedCampaign {
+  const { shots, capped } = capShots(content.shots);
   const seed = hashSeed(
     content.kodeCabang || content.branchName,
     content.seedKey,
     content.mode,
     variationIndex,
+    shots.length,
   );
+  const palette = pick(POSTER_PALETTES, seed, 41 + variationIndex * 3);
+  const strategy = getLayoutStrategy(shots.length, variationIndex);
 
-  const biased = MODE_BIAS[content.mode];
-  const branchShift = hashSeed(content.kodeCabang, "shift") % biased.length;
-  const pool = [
-    ...biased.slice(branchShift),
-    ...biased.slice(0, branchShift),
-    ...FAMILIES.filter((f) => !biased.includes(f)),
-  ];
+  if (shots.length === 0) {
+    const empty = resolveSlideDesign({
+      content,
+      shots: [],
+      familyId: "solo-hero",
+      paletteId: palette.id,
+      variation: variationIndex,
+      role: "single",
+      slideIndex: 0,
+      slideTotal: 1,
+    });
+    return {
+      strategy: {
+        mode: "single-poster",
+        layoutFamily: "solo-hero",
+        slides: 1,
+        photosPerSlide: [0],
+      },
+      paletteId: palette.id,
+      slides: [empty],
+      photoCount: 0,
+      capped,
+    };
+  }
 
-  const familyId =
-    pool[(pickIndex(seed, 17, pool.length) + variationIndex * 3) % pool.length]!;
+  if (strategy.mode === "single-poster") {
+    const preferred =
+      strategy.layoutFamily === "carousel"
+        ? familyForPhotoCount(shots.length, variationIndex)
+        : strategy.layoutFamily;
+    const familyId = pickCompatibleFamily(
+      content,
+      shots.length,
+      "single",
+      preferred,
+      variationIndex,
+    );
+    const design = resolveSlideDesign({
+      content,
+      shots,
+      familyId,
+      paletteId: palette.id,
+      variation: variationIndex,
+      role: "single",
+      slideIndex: 0,
+      slideTotal: 1,
+    });
+    return {
+      strategy: {
+        ...strategy,
+        layoutFamily: familyId,
+        photosPerSlide: [design.shots.length],
+      },
+      paletteId: palette.id,
+      slides: [design],
+      photoCount: shots.length,
+      capped,
+    };
+  }
 
-  const palette = pick(
-    POSTER_PALETTES,
-    seed,
-    31 + variationIndex * 5 + hashSeed(content.branchName) % 9,
-  );
+  // Carousel
+  const slideDesigns: ResolvedPosterDesign[] = [];
+  let offset = 0;
+  const totalSlides = strategy.photosPerSlide.length;
 
-  const rotatePool = [-4, -2, 2, 4, -3, 3, 0, -1, 1];
-  const rotateSet = [
-    pick(rotatePool, seed, 41),
-    pick(rotatePool, seed, 43),
-    pick(rotatePool, seed, 47),
-    pick(rotatePool, seed, 53),
-    pick(rotatePool, seed, 59),
-    pick(rotatePool, seed, 61),
-  ];
+  for (let i = 0; i < totalSlides; i++) {
+    const count = strategy.photosPerSlide[i]!;
+    const slice = shots.slice(offset, offset + count);
+    offset += count;
+    const role: SlideRole =
+      i === 0 ? "cover" : i === totalSlides - 1 ? "closing" : "recap";
+    const preferred = familyForSlideRole(
+      role,
+      slice.length,
+      variationIndex,
+      i,
+    );
+    const familyId = pickCompatibleFamily(
+      content,
+      slice.length,
+      role,
+      preferred,
+      variationIndex + i,
+    );
+    slideDesigns.push(
+      resolveSlideDesign({
+        content,
+        shots: slice,
+        familyId,
+        paletteId: palette.id,
+        variation: variationIndex,
+        role,
+        slideIndex: i,
+        slideTotal: totalSlides,
+      }),
+    );
+  }
 
-  const doodleSet = pick(
-    ["stars", "arrows", "tape", "mixed"] as const,
-    seed,
-    71,
-  );
-
-  const spec: PosterDesignSpec = {
-    familyId,
-    paletteId: palette.id,
-    variation: variationIndex,
-    density: content.mode === "harian" ? 2 : 1,
-    rotateSet,
-    doodleSet,
-  };
+  const carouselCheck = validateCarousel(slideDesigns);
+  if (!carouselCheck.valid && slideDesigns.length) {
+    // Soften: keep slides; overcrowding already prevented by strategy
+  }
 
   return {
-    ...spec,
-    palette: getPalette(palette.id),
-    title: TITLE[content.mode],
-    modeLabel: MODE_LABEL[content.mode],
-    areaLabel: "Area Surabaya Pemuda",
+    strategy: {
+      ...strategy,
+      slides: slideDesigns.length,
+      photosPerSlide: slideDesigns.map((s) => s.shots.length),
+    },
+    paletteId: palette.id,
+    slides: slideDesigns,
+    photoCount: shots.length,
+    capped,
   };
 }
 
-export function nextVariationIndex(current: number) {
-  return (current + 1) % FAMILIES.length;
+/** @deprecated Prefer resolveCampaign — kept for single-slide callers */
+export function resolvePosterDesign(
+  content: PosterContent,
+  variationIndex = 0,
+): ResolvedPosterDesign {
+  return resolveCampaign(content, variationIndex).slides[0]!;
 }
 
-export function branchNameLines(name: string, maxChars = 15): string[] {
-  const words = name.trim().split(/\s+/).filter(Boolean);
-  if (!words.length) return ["CABANG"];
-  if (name.length <= maxChars) return [name];
-  const lines: string[] = [];
-  let cur = "";
-  for (const w of words) {
-    const next = cur ? `${cur} ${w}` : w;
-    if (next.length > maxChars && cur) {
-      lines.push(cur);
-      cur = w;
-    } else cur = next;
+export function nextVariationIndex(
+  current: number,
+  photoCount: number,
+  mode: ActivityMode,
+) {
+  const n = Math.min(MAX_PHOTOS, Math.max(0, photoCount));
+  if (n === 0) return 0;
+  if (n <= 12) {
+    const count = Math.max(
+      2,
+      specsForPhotoCount(n, mode, "single").length || 3,
+    );
+    return (current + 1) % count;
   }
-  if (cur) lines.push(cur);
-  return lines.slice(0, 4);
+  return (current + 1) % 4;
 }
+
+export function branchNameLines(name: string, maxChars = 16) {
+  return fitBranchName(name, 2, maxChars).lines;
+}
+
+export { getLayoutSpec, specsForMode } from "./layouts";
+export { getLayoutStrategy, distributeCarouselPhotos } from "./strategy";

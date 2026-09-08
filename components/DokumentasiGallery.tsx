@@ -1,39 +1,24 @@
 "use client";
 
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import type {
   DokumentasiBranchSummary,
   DokumentasiStoryItem,
 } from "@/lib/daily-report-view";
-import { formatDateLongId, todayISODate } from "@/lib/daily-report-view";
-import {
-  buildCampaignShowcaseExamples,
-  buildDummyDokumentasiStories,
-  buildDummyDokumentasiStoriesRange,
-} from "@/lib/daily-report-dokumentasi-dummy";
-import { BRANCH_INFO } from "@/lib/daily-report-branches";
-import {
-  MerchantActivityPosterGenerator,
-  PosterPreviewCard,
-} from "@/components/poster-campaign/MerchantActivityPosterGenerator";
-import type {
-  ActivityMode,
-  PosterContent,
-  PosterShot,
-} from "@/lib/poster-campaign/types";
+import { todayISODate } from "@/lib/daily-report-view";
+import { MerchantActivityPosterGenerator } from "@/components/poster-campaign/MerchantActivityPosterGenerator";
+import type { PosterShot } from "@/lib/poster-campaign/types";
 
 type ListResponse = {
   tanggal: string;
   branches: DokumentasiBranchSummary[];
-  dummy?: boolean;
   error?: string;
 };
 
 type DetailResponse = {
   stories: DokumentasiStoryItem[];
-  dummy?: boolean;
   error?: string;
 };
 
@@ -47,66 +32,6 @@ function toShots(stories: DokumentasiStoryItem[]): PosterShot[] {
   return shots;
 }
 
-function showcaseContents() {
-  const ex = buildCampaignShowcaseExamples();
-  const harian: { content: PosterContent; variation: number }[] = ex.harian.map(
-    (e) => {
-      const stories = buildDummyDokumentasiStories(e.date, e.kode);
-      return {
-        variation: e.variation,
-        content: {
-          mode: "harian" as ActivityMode,
-          branchName: BRANCH_INFO[e.kode]?.name || e.kode,
-          kodeCabang: e.kode,
-          seedKey: e.date,
-          dateLabel: formatDateLongId(e.date),
-          shots: toShots(stories),
-        },
-      };
-    },
-  );
-
-  const periode = ex.periode.map((e) => {
-    const stories = buildDummyDokumentasiStoriesRange(e.dari, e.sampai, e.kode);
-    return {
-      variation: e.variation,
-      content: {
-        mode: "periode" as ActivityMode,
-        branchName: BRANCH_INFO[e.kode]?.name || e.kode,
-        kodeCabang: e.kode,
-        seedKey: `${e.dari}_${e.sampai}`,
-        dateLabel: `${formatDateLongId(e.dari)} – ${formatDateLongId(e.sampai)}`,
-        shots: toShots(stories),
-      },
-    };
-  });
-
-  const bulanan = ex.bulanan.map((e) => {
-    const dari = `${e.month}-01`;
-    const [y, m] = e.month.split("-").map(Number);
-    const last = new Date(y!, m!, 0).getDate();
-    const sampai = `${e.month}-${String(last).padStart(2, "0")}`;
-    const stories = buildDummyDokumentasiStoriesRange(dari, sampai, e.kode);
-    const label = new Date(`${dari}T12:00:00`).toLocaleDateString("id-ID", {
-      month: "long",
-      year: "numeric",
-    });
-    return {
-      variation: e.variation,
-      content: {
-        mode: "bulanan" as ActivityMode,
-        branchName: BRANCH_INFO[e.kode]?.name || e.kode,
-        kodeCabang: e.kode,
-        seedKey: dari,
-        dateLabel: label,
-        shots: toShots(stories),
-      },
-    };
-  });
-
-  return { harian, periode, bulanan };
-}
-
 export function DokumentasiGallery() {
   const [tanggal, setTanggal] = useState(todayISODate);
   const [branches, setBranches] = useState<DokumentasiBranchSummary[]>([]);
@@ -116,7 +41,6 @@ export function DokumentasiGallery() {
   const [shots, setShots] = useState<PosterShot[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
-  const showcase = useMemo(() => showcaseContents(), []);
 
   function loadBranches(date = tanggal) {
     setError(null);
@@ -140,6 +64,7 @@ export function DokumentasiGallery() {
   function openBranch(branch: DokumentasiBranchSummary) {
     setError(null);
     setSelected(branch);
+    setShots([]);
     startTransition(async () => {
       try {
         const params = new URLSearchParams({
@@ -151,16 +76,10 @@ export function DokumentasiGallery() {
         const res = await fetch(`/api/dokumentasi?${params}`);
         const json = (await res.json()) as DetailResponse;
         if (!res.ok) throw new Error(json.error || "Gagal memuat cabang.");
-        const next = toShots(json.stories || []);
-        setShots(
-          next.length
-            ? next
-            : toShots(buildDummyDokumentasiStories(tanggal, branch.kodeCabang)),
-        );
+        setShots(toShots(json.stories || []));
       } catch (e) {
-        // fallback dummy so poster still shows photos
-        setShots(toShots(buildDummyDokumentasiStories(tanggal, branch.kodeCabang)));
-        setError(e instanceof Error ? e.message : null);
+        setShots([]);
+        setError(e instanceof Error ? e.message : "Gagal memuat cabang.");
       }
     });
   }
@@ -200,101 +119,38 @@ export function DokumentasiGallery() {
           </Link>
         </div>
 
-        <header className="max-w-2xl">
-          <p className="text-[11px] font-semibold tracking-[0.2em] text-[#4eb0e5] uppercase">
-            Social Campaign
-          </p>
-          <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight text-[#003d79] sm:text-4xl">
-            Merchant Activity
-          </h1>
-          <p className="mt-3 text-base leading-relaxed text-[#5f6f7f]">
-            Poster Instagram colorful & photo-heavy untuk cabang Area Surabaya
-            Pemuda — Harian, Periode, Bulanan.
-          </p>
+        <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="text-[11px] font-semibold tracking-[0.2em] text-[#4eb0e5] uppercase">
+              Area Surabaya Pemuda
+            </p>
+            <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight text-[#003d79] sm:text-4xl">
+              Dokumentasi
+            </h1>
+          </div>
+          {!selected && (
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                type="date"
+                value={tanggal}
+                onChange={(e) => setTanggal(e.target.value)}
+                aria-label="Tanggal"
+                className="rounded-xl border border-[#d9e2f3] bg-white px-3 py-2.5 text-sm text-[#003d79]"
+              />
+              <button
+                type="button"
+                onClick={() => loadBranches(tanggal)}
+                disabled={pending}
+                className="rounded-xl bg-[#003d79] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-60"
+              >
+                {pending ? "Memuat…" : "Tampilkan"}
+              </button>
+            </div>
+          )}
         </header>
 
         {!selected && (
           <>
-            <section>
-              <h2 className="font-display text-xl font-semibold text-[#003d79]">
-                Contoh feed — Harian
-              </h2>
-              <div className="mt-4 flex flex-wrap gap-3">
-                {showcase.harian.map((item) => (
-                  <PosterPreviewCard
-                    key={`${item.content.kodeCabang}-${item.content.seedKey}`}
-                    content={item.content}
-                    variation={item.variation}
-                  />
-                ))}
-              </div>
-            </section>
-
-            <section>
-              <h2 className="font-display text-xl font-semibold text-[#003d79]">
-                Contoh feed — Periode
-              </h2>
-              <div className="mt-4 flex flex-wrap gap-3">
-                {showcase.periode.map((item) => (
-                  <PosterPreviewCard
-                    key={`${item.content.kodeCabang}-${item.content.seedKey}`}
-                    content={item.content}
-                    variation={item.variation}
-                  />
-                ))}
-              </div>
-            </section>
-
-            <section>
-              <h2 className="font-display text-xl font-semibold text-[#003d79]">
-                Contoh feed — Bulanan
-              </h2>
-              <div className="mt-4 flex flex-wrap gap-3">
-                {showcase.bulanan.map((item) => (
-                  <PosterPreviewCard
-                    key={`${item.content.kodeCabang}-${item.content.seedKey}`}
-                    content={item.content}
-                    variation={item.variation}
-                  />
-                ))}
-              </div>
-            </section>
-
-            <div className="rounded-[20px] bg-white/80 px-5 py-4 ring-1 ring-white">
-              <div className="flex flex-wrap items-end justify-between gap-3">
-                <div>
-                  <p className="font-display text-lg font-semibold text-[#003d79]">
-                    Buat poster cabang
-                  </p>
-                  <p className="text-sm text-[#7a8a99]">
-                    Default tanggal acuan: {formatDateLongId(tanggal)} (hari ini
-                    browser: {todayISODate()})
-                  </p>
-                </div>
-                <label className="rounded-2xl bg-white p-3 ring-1 ring-[#e4e9ef]">
-                  <span className="text-[10px] font-semibold tracking-wide text-[#7a8a99] uppercase">
-                    Tanggal
-                  </span>
-                  <div className="mt-1 flex gap-2">
-                    <input
-                      type="date"
-                      value={tanggal}
-                      onChange={(e) => setTanggal(e.target.value)}
-                      className="rounded-lg border border-[#d9e2f3] px-2 py-1.5 text-sm"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => loadBranches(tanggal)}
-                      disabled={pending}
-                      className="rounded-lg bg-[#003d79] px-3 py-1.5 text-xs font-semibold text-white"
-                    >
-                      Tampilkan
-                    </button>
-                  </div>
-                </label>
-              </div>
-            </div>
-
             {error && (
               <p className="rounded-2xl bg-[#fff1f1] px-4 py-3 text-sm text-[#b42318]">
                 {error}
@@ -302,11 +158,12 @@ export function DokumentasiGallery() {
             )}
 
             <section>
-              <h2 className="mb-4 font-display text-xl font-semibold text-[#003d79]">
-                Pilih cabang
-              </h2>
               {pending && branches.length === 0 ? (
                 <p className="text-sm text-[#7a8a99]">Memuat…</p>
+              ) : branches.length === 0 ? (
+                <p className="text-sm text-[#7a8a99]">
+                  Tidak ada dokumentasi untuk tanggal ini.
+                </p>
               ) : (
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                   {branches.map((branch) => (
@@ -350,27 +207,24 @@ export function DokumentasiGallery() {
               onClick={() => {
                 setSelected(null);
                 setShots([]);
+                setError(null);
               }}
               className="mb-4 text-xs font-semibold tracking-wide text-[#007dff] uppercase"
             >
               ← Semua cabang
             </button>
-            {pending && shots.length === 0 ? (
-              <p className="text-sm text-[#7a8a99]">Menyiapkan foto…</p>
+            {error && (
+              <p className="mb-4 rounded-2xl bg-[#fff1f1] px-4 py-3 text-sm text-[#b42318]">
+                {error}
+              </p>
+            )}
+            {pending && shots.length === 0 && !error ? (
+              <p className="text-sm text-[#7a8a99]">Menyiapkan…</p>
             ) : (
               <MerchantActivityPosterGenerator
                 branchName={selected.name}
                 kodeCabang={selected.kodeCabang}
-                shots={
-                  shots.length
-                    ? shots
-                    : toShots(
-                        buildDummyDokumentasiStories(
-                          tanggal,
-                          selected.kodeCabang,
-                        ),
-                      )
-                }
+                shots={shots}
               />
             )}
           </section>

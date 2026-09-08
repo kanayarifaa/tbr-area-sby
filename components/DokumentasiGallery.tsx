@@ -1,30 +1,111 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import type {
   DokumentasiBranchSummary,
   DokumentasiStoryItem,
 } from "@/lib/daily-report-view";
+import { formatDateLongId, todayISODate } from "@/lib/daily-report-view";
 import {
-  formatDateLongId,
-  todayISODate,
-} from "@/lib/daily-report-view";
+  buildCampaignShowcaseExamples,
+  buildDummyDokumentasiStories,
+  buildDummyDokumentasiStoriesRange,
+} from "@/lib/daily-report-dokumentasi-dummy";
+import { BRANCH_INFO } from "@/lib/daily-report-branches";
+import {
+  MerchantActivityPosterGenerator,
+  PosterPreviewCard,
+} from "@/components/poster-campaign/MerchantActivityPosterGenerator";
+import type {
+  ActivityMode,
+  PosterContent,
+  PosterShot,
+} from "@/lib/poster-campaign/types";
 
 type ListResponse = {
   tanggal: string;
   branches: DokumentasiBranchSummary[];
-  reportCount: number;
+  dummy?: boolean;
   error?: string;
 };
 
 type DetailResponse = {
-  tanggal: string;
-  kodeCabang: string;
   stories: DokumentasiStoryItem[];
-  reportCount: number;
+  dummy?: boolean;
   error?: string;
 };
+
+function toShots(stories: DokumentasiStoryItem[]): PosterShot[] {
+  const shots: PosterShot[] = [];
+  for (const s of stories) {
+    for (const p of s.photos) {
+      if (p.url) shots.push({ url: p.url, time: p.time });
+    }
+  }
+  return shots;
+}
+
+function showcaseContents() {
+  const ex = buildCampaignShowcaseExamples();
+  const harian: { content: PosterContent; variation: number }[] = ex.harian.map(
+    (e) => {
+      const stories = buildDummyDokumentasiStories(e.date, e.kode);
+      return {
+        variation: e.variation,
+        content: {
+          mode: "harian" as ActivityMode,
+          branchName: BRANCH_INFO[e.kode]?.name || e.kode,
+          kodeCabang: e.kode,
+          seedKey: e.date,
+          dateLabel: formatDateLongId(e.date),
+          shots: toShots(stories),
+        },
+      };
+    },
+  );
+
+  const periode = ex.periode.map((e) => {
+    const stories = buildDummyDokumentasiStoriesRange(e.dari, e.sampai, e.kode);
+    return {
+      variation: e.variation,
+      content: {
+        mode: "periode" as ActivityMode,
+        branchName: BRANCH_INFO[e.kode]?.name || e.kode,
+        kodeCabang: e.kode,
+        seedKey: `${e.dari}_${e.sampai}`,
+        dateLabel: `${formatDateLongId(e.dari)} – ${formatDateLongId(e.sampai)}`,
+        shots: toShots(stories),
+      },
+    };
+  });
+
+  const bulanan = ex.bulanan.map((e) => {
+    const dari = `${e.month}-01`;
+    const [y, m] = e.month.split("-").map(Number);
+    const last = new Date(y!, m!, 0).getDate();
+    const sampai = `${e.month}-${String(last).padStart(2, "0")}`;
+    const stories = buildDummyDokumentasiStoriesRange(dari, sampai, e.kode);
+    const label = new Date(`${dari}T12:00:00`).toLocaleDateString("id-ID", {
+      month: "long",
+      year: "numeric",
+    });
+    return {
+      variation: e.variation,
+      content: {
+        mode: "bulanan" as ActivityMode,
+        branchName: BRANCH_INFO[e.kode]?.name || e.kode,
+        kodeCabang: e.kode,
+        seedKey: dari,
+        dateLabel: label,
+        shots: toShots(stories),
+      },
+    };
+  });
+
+  return { harian, periode, bulanan };
+}
 
 export function DokumentasiGallery() {
   const [tanggal, setTanggal] = useState(todayISODate);
@@ -32,19 +113,19 @@ export function DokumentasiGallery() {
   const [selected, setSelected] = useState<DokumentasiBranchSummary | null>(
     null,
   );
-  const [stories, setStories] = useState<DokumentasiStoryItem[]>([]);
+  const [shots, setShots] = useState<PosterShot[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
-  const [lightbox, setLightbox] = useState<string | null>(null);
+  const showcase = useMemo(() => showcaseContents(), []);
 
   function loadBranches(date = tanggal) {
     setError(null);
     setSelected(null);
-    setStories([]);
+    setShots([]);
     startTransition(async () => {
       try {
         const res = await fetch(
-          `/api/daily-report/dokumentasi?tanggal=${encodeURIComponent(date)}`,
+          `/api/dokumentasi?tanggal=${encodeURIComponent(date)}`,
         );
         const json = (await res.json()) as ListResponse;
         if (!res.ok) throw new Error(json.error || "Gagal memuat.");
@@ -63,15 +144,23 @@ export function DokumentasiGallery() {
       try {
         const params = new URLSearchParams({
           tanggal,
+          tanggalDari: tanggal,
+          tanggalSampai: tanggal,
           kodeCabang: branch.kodeCabang,
         });
-        const res = await fetch(`/api/daily-report/dokumentasi?${params}`);
+        const res = await fetch(`/api/dokumentasi?${params}`);
         const json = (await res.json()) as DetailResponse;
         if (!res.ok) throw new Error(json.error || "Gagal memuat cabang.");
-        setStories(json.stories || []);
+        const next = toShots(json.stories || []);
+        setShots(
+          next.length
+            ? next
+            : toShots(buildDummyDokumentasiStories(tanggal, branch.kodeCabang)),
+        );
       } catch (e) {
-        setStories([]);
-        setError(e instanceof Error ? e.message : "Gagal memuat cabang.");
+        // fallback dummy so poster still shows photos
+        setShots(toShots(buildDummyDokumentasiStories(tanggal, branch.kodeCabang)));
+        setError(e instanceof Error ? e.message : null);
       }
     });
   }
@@ -82,284 +171,211 @@ export function DokumentasiGallery() {
   }, []);
 
   return (
-    <div className="relative min-h-full overflow-hidden">
-      {/* Atmospheric backdrop */}
+    <div className="relative min-h-full overflow-hidden bg-[#e8eef5]">
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,#d7ebfb_0%,#e8eef5_45%,#f3f6fa_100%)]"
-      />
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -right-24 top-20 h-72 w-72 rounded-full bg-[#ffb81c]/15 blur-3xl"
-      />
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -left-16 bottom-10 h-64 w-64 rounded-full bg-[#007dff]/12 blur-3xl"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,#cfe8ff_0%,#e8eef5_55%,#f4f7fb_100%)]"
       />
 
-      <div className="relative mx-auto flex w-full max-w-5xl flex-col gap-6 px-5 pb-16 pt-6 sm:px-8">
-        <header className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <Link
-              href="/daily-activity"
-              className="text-xs font-semibold tracking-wide text-[#007dff] uppercase"
-            >
-              ← Daily Report Activity
-            </Link>
-            <p className="mt-3 text-[11px] font-semibold tracking-[0.2em] text-[#4eb0e5] uppercase">
-              Daily Activity
-            </p>
-            <h1 className="mt-1 font-[family-name:var(--font-display)] text-3xl font-semibold tracking-tight text-[#003d79] sm:text-4xl">
-              Dokumentasi
-            </h1>
-            <p className="mt-2 max-w-md text-sm leading-relaxed text-[#5f6f7f]">
-              Lihat foto bukti aktivitas harian. Pilih tanggal, lalu buka
-              cabang yang ingin dilihat.
-            </p>
-          </div>
-
-          <label className="block rounded-2xl bg-white/80 p-3 shadow-[0_8px_30px_rgba(0,61,121,0.1)] backdrop-blur-sm ring-1 ring-white">
-            <span className="text-[10px] font-semibold tracking-wide text-[#7a8a99] uppercase">
-              Tanggal
-            </span>
-            <div className="mt-1 flex items-center gap-2">
-              <input
-                type="date"
-                value={tanggal}
-                onChange={(e) => setTanggal(e.target.value)}
-                className="rounded-lg border border-[#d9e2f3] bg-white px-2 py-1.5 text-sm outline-none focus:border-[#007dff]"
-              />
-              <button
-                type="button"
-                onClick={() => loadBranches(tanggal)}
-                disabled={pending}
-                className="rounded-lg bg-[#003d79] px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-60"
-              >
-                Tampilkan
-              </button>
-            </div>
-          </label>
-        </header>
-
-        {/* Date strip like story header */}
-        <div className="overflow-hidden rounded-[28px] bg-gradient-to-br from-[#003d79] via-[#007dff] to-[#4eb0e5] p-6 text-white shadow-[0_20px_50px_rgba(0,61,121,0.28)] sm:p-8">
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <p className="text-[11px] font-semibold tracking-[0.18em] text-white/70 uppercase">
-                Daily Activity
-              </p>
-              <h2 className="mt-2 font-[family-name:var(--font-display)] text-2xl font-semibold sm:text-3xl">
-                {formatDateLongId(tanggal)}
-              </h2>
-              <p className="mt-2 text-sm text-white/80">
-                {selected
-                  ? `${selected.kodeCabang} · ${selected.name}`
-                  : branches.length > 0
-                    ? `${branches.length} cabang memiliki dokumentasi`
-                    : "Belum ada dokumentasi pada tanggal ini"}
-              </p>
-            </div>
-            <div className="rounded-2xl bg-white/15 px-4 py-3 text-right backdrop-blur-sm ring-1 ring-white/25">
-              <p className="text-[10px] tracking-wide text-white/70 uppercase">
-                Area
-              </p>
-              <p className="text-sm font-semibold">Surabaya Pemuda</p>
-            </div>
-          </div>
-          <div className="mt-6 h-1 overflow-hidden rounded-full bg-white/20">
-            <div className="h-full w-2/5 animate-[pulse_2.4s_ease-in-out_infinite] rounded-full bg-[#ffb81c]" />
-          </div>
+      <div className="relative mx-auto flex w-full max-w-6xl flex-col gap-6 px-5 pb-16 pt-6 sm:px-8">
+        <div className="flex items-center justify-between gap-4">
+          <Link
+            href="/daily-activity"
+            className="inline-flex items-center rounded-full bg-white px-3 py-2 shadow-[0_6px_20px_rgba(0,0,0,0.08)] ring-1 ring-[#e4e9ef]"
+          >
+            <Image
+              src="/livin-logo-clean.png"
+              alt="livin' by mandiri"
+              width={160}
+              height={56}
+              className="h-8 w-auto object-contain"
+              priority
+            />
+          </Link>
+          <Link
+            href="/daily-activity"
+            className="text-xs font-semibold tracking-wide text-[#007dff] uppercase"
+          >
+            ← Daily Report Activity
+          </Link>
         </div>
 
-        {error && (
-          <p className="rounded-2xl bg-[#fff1f1] px-4 py-3 text-sm text-[#b42318]">
-            {error}
+        <header className="max-w-2xl">
+          <p className="text-[11px] font-semibold tracking-[0.2em] text-[#4eb0e5] uppercase">
+            Social Campaign
           </p>
-        )}
+          <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight text-[#003d79] sm:text-4xl">
+            Merchant Activity
+          </h1>
+          <p className="mt-3 text-base leading-relaxed text-[#5f6f7f]">
+            Poster Instagram colorful & photo-heavy untuk cabang Area Surabaya
+            Pemuda — Harian, Periode, Bulanan.
+          </p>
+        </header>
 
-        {!selected ? (
-          <section>
-            <h3 className="font-[family-name:var(--font-display)] text-lg font-semibold text-[#1c2b3a]">
-              Pilih cabang
-            </h3>
-            <p className="mt-1 text-sm text-[#7a8a99]">
-              Klik kartu cabang untuk melihat dokumentasinya.
-            </p>
-
-            {pending && branches.length === 0 ? (
-              <p className="mt-8 text-sm text-[#7a8a99]">Memuat cabang…</p>
-            ) : branches.length === 0 ? (
-              <div className="mt-8 rounded-[24px] border border-dashed border-[#c5d3e4] bg-white/60 px-6 py-14 text-center">
-                <p className="font-[family-name:var(--font-display)] text-lg font-semibold text-[#003d79]">
-                  Belum ada dokumentasi
-                </p>
-                <p className="mt-2 text-sm text-[#7a8a99]">
-                  Belum ada foto untuk tanggal ini. Dokumentasi akan muncul
-                  setelah PIC mengirim report.
-                </p>
-              </div>
-            ) : (
-              <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {branches.map((branch, index) => (
-                  <button
-                    key={branch.kodeCabang}
-                    type="button"
-                    onClick={() => openBranch(branch)}
-                    className="group relative aspect-[4/5] overflow-hidden rounded-[24px] text-left shadow-[0_14px_36px_rgba(0,61,121,0.14)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_20px_44px_rgba(0,61,121,0.2)]"
-                    style={{ animationDelay: `${index * 40}ms` }}
-                  >
-                    {branch.coverUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={branch.coverUrl}
-                        alt=""
-                        className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105"
-                      />
-                    ) : (
-                      <div className="absolute inset-0 bg-gradient-to-br from-[#1a6fe0] to-[#003d79]" />
-                    )}
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#001a33]/90 via-[#001a33]/35 to-transparent" />
-                    <div className="absolute inset-x-0 bottom-0 p-4 text-white">
-                      <p className="text-[10px] font-semibold tracking-[0.16em] text-[#ffb81c] uppercase">
-                        {branch.className} · {branch.kodeCabang}
-                      </p>
-                      <p className="mt-1 font-[family-name:var(--font-display)] text-lg font-semibold leading-tight">
-                        {branch.name}
-                      </p>
-                      <p className="mt-2 text-xs text-white/75">
-                        {branch.photoCount} foto · {branch.reportCount} report
-                      </p>
-                      <div className="mt-2 flex flex-wrap gap-1">
-                        {branch.products.slice(0, 3).map((p) => (
-                          <span
-                            key={p}
-                            className="rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-medium backdrop-blur-sm"
-                          >
-                            {p}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  </button>
+        {!selected && (
+          <>
+            <section>
+              <h2 className="font-display text-xl font-semibold text-[#003d79]">
+                Contoh feed — Harian
+              </h2>
+              <div className="mt-4 flex flex-wrap gap-3">
+                {showcase.harian.map((item) => (
+                  <PosterPreviewCard
+                    key={`${item.content.kodeCabang}-${item.content.seedKey}`}
+                    content={item.content}
+                    variation={item.variation}
+                  />
                 ))}
               </div>
+            </section>
+
+            <section>
+              <h2 className="font-display text-xl font-semibold text-[#003d79]">
+                Contoh feed — Periode
+              </h2>
+              <div className="mt-4 flex flex-wrap gap-3">
+                {showcase.periode.map((item) => (
+                  <PosterPreviewCard
+                    key={`${item.content.kodeCabang}-${item.content.seedKey}`}
+                    content={item.content}
+                    variation={item.variation}
+                  />
+                ))}
+              </div>
+            </section>
+
+            <section>
+              <h2 className="font-display text-xl font-semibold text-[#003d79]">
+                Contoh feed — Bulanan
+              </h2>
+              <div className="mt-4 flex flex-wrap gap-3">
+                {showcase.bulanan.map((item) => (
+                  <PosterPreviewCard
+                    key={`${item.content.kodeCabang}-${item.content.seedKey}`}
+                    content={item.content}
+                    variation={item.variation}
+                  />
+                ))}
+              </div>
+            </section>
+
+            <div className="rounded-[20px] bg-white/80 px-5 py-4 ring-1 ring-white">
+              <div className="flex flex-wrap items-end justify-between gap-3">
+                <div>
+                  <p className="font-display text-lg font-semibold text-[#003d79]">
+                    Buat poster cabang
+                  </p>
+                  <p className="text-sm text-[#7a8a99]">
+                    Default tanggal acuan: {formatDateLongId(tanggal)} (hari ini
+                    browser: {todayISODate()})
+                  </p>
+                </div>
+                <label className="rounded-2xl bg-white p-3 ring-1 ring-[#e4e9ef]">
+                  <span className="text-[10px] font-semibold tracking-wide text-[#7a8a99] uppercase">
+                    Tanggal
+                  </span>
+                  <div className="mt-1 flex gap-2">
+                    <input
+                      type="date"
+                      value={tanggal}
+                      onChange={(e) => setTanggal(e.target.value)}
+                      className="rounded-lg border border-[#d9e2f3] px-2 py-1.5 text-sm"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => loadBranches(tanggal)}
+                      disabled={pending}
+                      className="rounded-lg bg-[#003d79] px-3 py-1.5 text-xs font-semibold text-white"
+                    >
+                      Tampilkan
+                    </button>
+                  </div>
+                </label>
+              </div>
+            </div>
+
+            {error && (
+              <p className="rounded-2xl bg-[#fff1f1] px-4 py-3 text-sm text-[#b42318]">
+                {error}
+              </p>
             )}
-          </section>
-        ) : (
+
+            <section>
+              <h2 className="mb-4 font-display text-xl font-semibold text-[#003d79]">
+                Pilih cabang
+              </h2>
+              {pending && branches.length === 0 ? (
+                <p className="text-sm text-[#7a8a99]">Memuat…</p>
+              ) : (
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  {branches.map((branch) => (
+                    <button
+                      key={branch.kodeCabang}
+                      type="button"
+                      onClick={() => openBranch(branch)}
+                      className="group relative aspect-[4/5] overflow-hidden rounded-[24px] bg-[#d7e3f0] text-left shadow-[0_12px_36px_rgba(0,61,121,0.1)] transition hover:-translate-y-1"
+                    >
+                      {branch.coverUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={branch.coverUrl}
+                          alt=""
+                          className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-[1.04]"
+                        />
+                      ) : (
+                        <div className="absolute inset-0 bg-gradient-to-br from-[#1a6fe0] to-[#003d79]" />
+                      )}
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#001428]/85 via-[#001428]/20 to-transparent" />
+                      <div className="absolute inset-x-0 bottom-0 p-5">
+                        <p className="text-[10px] font-semibold tracking-[0.16em] text-[#9fd0ff] uppercase">
+                          {branch.kodeCabang}
+                        </p>
+                        <p className="mt-1 font-display text-lg font-semibold text-white">
+                          {branch.name}
+                        </p>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </section>
+          </>
+        )}
+
+        {selected && (
           <section>
             <button
               type="button"
               onClick={() => {
                 setSelected(null);
-                setStories([]);
+                setShots([]);
               }}
-              className="text-xs font-semibold tracking-wide text-[#007dff] uppercase"
+              className="mb-4 text-xs font-semibold tracking-wide text-[#007dff] uppercase"
             >
               ← Semua cabang
             </button>
-
-            <div className="mt-4 flex flex-wrap items-end justify-between gap-3">
-              <div>
-                <h3 className="font-[family-name:var(--font-display)] text-2xl font-semibold text-[#003d79]">
-                  {selected.name}
-                </h3>
-                <p className="text-sm text-[#7a8a99]">
-                  {selected.kodeCabang} · Kelas {selected.className}
-                </p>
-              </div>
-            </div>
-
-            {pending && stories.length === 0 ? (
-              <p className="mt-8 text-sm text-[#7a8a99]">Memuat dokumentasi…</p>
-            ) : stories.length === 0 ? (
-              <p className="mt-8 rounded-2xl bg-white/70 px-4 py-8 text-center text-sm text-[#7a8a99]">
-                Ada report, tetapi belum ada foto yang dapat ditampilkan.
-              </p>
+            {pending && shots.length === 0 ? (
+              <p className="text-sm text-[#7a8a99]">Menyiapkan foto…</p>
             ) : (
-              <div className="mt-6 space-y-8">
-                {stories.map((story) => (
-                  <article
-                    key={story.id}
-                    className="overflow-hidden rounded-[28px] bg-white shadow-[0_16px_40px_rgba(0,61,121,0.1)] ring-1 ring-[#e8eef5]"
-                  >
-                    <div className="flex items-center gap-3 border-b border-[#f0f3f7] px-4 py-3 sm:px-5">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-[#ffb81c] to-[#007dff] text-xs font-bold text-white">
-                        {selected.kodeCabang.slice(-2)}
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate font-semibold text-[#1c2b3a]">
-                          {story.title}
-                        </p>
-                        <p className="truncate text-xs text-[#7a8a99]">
-                          {story.subtitle || story.jenisProduk}
-                        </p>
-                      </div>
-                      <span className="shrink-0 rounded-full bg-[#eef7ff] px-2.5 py-1 text-[10px] font-semibold text-[#007dff]">
-                        {story.jenisProduk}
-                      </span>
-                    </div>
-
-                    <div
-                      className={
-                        story.photos.length === 1
-                          ? "grid grid-cols-1"
-                          : story.photos.length === 2
-                            ? "grid grid-cols-2"
-                            : "grid grid-cols-2 sm:grid-cols-3"
-                      }
-                    >
-                      {story.photos.map((photo, i) => (
-                        <button
-                          key={`${story.id}-${i}`}
-                          type="button"
-                          onClick={() => setLightbox(photo.url)}
-                          className="relative aspect-square overflow-hidden bg-[#eef2f7]"
-                        >
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
-                            src={photo.url}
-                            alt={photo.name}
-                            className="h-full w-full object-cover transition duration-300 hover:scale-105"
-                          />
-                        </button>
-                      ))}
-                    </div>
-
-                    <div className="px-4 py-3 sm:px-5">
-                      <p className="text-xs font-semibold text-[#1c2b3a]">
-                        {story.photos.length} foto · {formatDateLongId(tanggal)}
-                      </p>
-                      <p className="mt-1 text-xs text-[#7a8a99]">
-                        Area Transaction &amp; Funding · Surabaya Pemuda
-                      </p>
-                    </div>
-                  </article>
-                ))}
-              </div>
+              <MerchantActivityPosterGenerator
+                branchName={selected.name}
+                kodeCabang={selected.kodeCabang}
+                shots={
+                  shots.length
+                    ? shots
+                    : toShots(
+                        buildDummyDokumentasiStories(
+                          tanggal,
+                          selected.kodeCabang,
+                        ),
+                      )
+                }
+              />
             )}
           </section>
         )}
       </div>
-
-      {lightbox && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#001428]/88 p-4 backdrop-blur-sm"
-          role="dialog"
-          aria-modal="true"
-          onClick={() => setLightbox(null)}
-          onKeyDown={(e) => {
-            if (e.key === "Escape") setLightbox(null);
-          }}
-        >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={lightbox}
-            alt="Dokumentasi"
-            className="max-h-[90vh] max-w-full rounded-2xl object-contain shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          />
-        </div>
-      )}
     </div>
   );
 }

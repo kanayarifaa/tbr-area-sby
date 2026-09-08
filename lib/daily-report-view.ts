@@ -96,13 +96,18 @@ export function buildDokumentasiBranchSummaries(
 }
 
 export type DokumentasiStoryItem = {
-  id: string;
   kodeCabang: string;
   jenisProduk: string;
   tanggalKunjungan: string;
   title: string;
   subtitle: string;
-  photos: { url: string; name: string }[];
+  id: string;
+  photos: {
+    url: string;
+    name: string;
+    caption?: string;
+    time?: string;
+  }[];
 };
 
 function merchantTitle(payload: Record<string, unknown>) {

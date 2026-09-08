@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Outfit, Plus_Jakarta_Sans } from "next/font/google";
+import { Caveat, Outfit, Plus_Jakarta_Sans } from "next/font/google";
 import Image from "next/image";
 import "./globals.css";
 
@@ -13,6 +13,11 @@ const outfit = Outfit({
   subsets: ["latin"],
 });
 
+const caveat = Caveat({
+  variable: "--font-caveat",
+  subsets: ["latin"],
+});
+
 export const metadata: Metadata = {
   title: "Area Surabaya Pemuda — Transaction & Funding",
   description:
@@ -23,7 +28,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="id"
-      className={`${jakarta.variable} ${outfit.variable} h-full antialiased`}
+      className={`${jakarta.variable} ${outfit.variable} ${caveat.variable} h-full antialiased`}
     >
       <body className="flex min-h-screen flex-col font-sans text-[var(--foreground)]">
         <div className="flex-1">{children}</div>

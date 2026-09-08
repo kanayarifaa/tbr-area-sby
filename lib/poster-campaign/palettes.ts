@@ -1,0 +1,81 @@
+import type { PosterPalette } from "./types";
+
+/** Bold Mandiri-inspired social palettes — not pale corporate blue. */
+export const POSTER_PALETTES: PosterPalette[] = [
+  {
+    id: "01",
+    name: "Royal Yellow",
+    bg: "#0057C2",
+    bgAlt: "#003D8F",
+    ink: "#FFFFFF",
+    muted: "#D6E8FF",
+    accent: "#FFB81C",
+    accent2: "#FF7A1A",
+    cream: "#FFF6E0",
+    tape: "rgba(255,255,255,0.55)",
+  },
+  {
+    id: "02",
+    name: "Navy Pop",
+    bg: "#002B5C",
+    bgAlt: "#001F42",
+    ink: "#FFFFFF",
+    muted: "#9EC5F0",
+    accent: "#FFD100",
+    accent2: "#4EB0E5",
+    cream: "#FFF8E8",
+    tape: "rgba(255,209,0,0.55)",
+  },
+  {
+    id: "03",
+    name: "Sunshine Cobalt",
+    bg: "#FFD100",
+    bgAlt: "#FFB81C",
+    ink: "#003D79",
+    muted: "#5A6F88",
+    accent: "#007DFF",
+    accent2: "#002B5C",
+    cream: "#FFFFFF",
+    tape: "rgba(0,61,121,0.25)",
+  },
+  {
+    id: "04",
+    name: "Cream Mandiri",
+    bg: "#FFF8EC",
+    bgAlt: "#FFE9C2",
+    ink: "#003D79",
+    muted: "#5F7391",
+    accent: "#007DFF",
+    accent2: "#FF7A1A",
+    cream: "#FFFFFF",
+    tape: "rgba(0,125,255,0.28)",
+  },
+  {
+    id: "05",
+    name: "Blue Orange",
+    bg: "#1A8CFF",
+    bgAlt: "#0066D6",
+    ink: "#FFFFFF",
+    muted: "#E5F2FF",
+    accent: "#FF8A00",
+    accent2: "#FFD15A",
+    cream: "#FFF4E5",
+    tape: "rgba(255,255,255,0.5)",
+  },
+  {
+    id: "06",
+    name: "Sky Navy",
+    bg: "#4EB0E5",
+    bgAlt: "#2B92C9",
+    ink: "#002B5C",
+    muted: "#EAF7FF",
+    accent: "#FFB81C",
+    accent2: "#003D79",
+    cream: "#FFFFFF",
+    tape: "rgba(0,43,92,0.2)",
+  },
+];
+
+export function getPalette(id: string): PosterPalette {
+  return POSTER_PALETTES.find((p) => p.id === id) || POSTER_PALETTES[0]!;
+}

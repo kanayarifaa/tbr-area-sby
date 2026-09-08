@@ -23,9 +23,12 @@ export function sanitizeFileName(name: string): string {
   return name.replace(/[^\w.\-()+ ]+/g, "_").slice(0, 120);
 }
 
-export function assertBuktiFile(file: File) {
+export function assertBuktiFile(file: { name?: string; size: number }) {
   if (file.size > BUKTI_MAX_BYTES) {
-    throw new Error(`File "${file.name}" melebihi 10 MB.`);
+    throw new Error(`File "${file.name || "bukti"}" melebihi 10 MB.`);
+  }
+  if (file.size <= 0) {
+    throw new Error(`File "${file.name || "bukti"}" kosong.`);
   }
 }
 

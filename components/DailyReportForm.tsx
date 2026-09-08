@@ -150,64 +150,114 @@ export function DailyReportForm() {
     setError(null);
     setSubmitting(true);
     try {
-      const formData = new FormData();
-      formData.append(
-        "payload",
-        JSON.stringify({
-          kodeCabang: page1.kodeCabang,
-          tanggalKunjungan: page1.tanggalKunjungan,
-          jenisProduk: page1.jenisProduk,
-          tabungan,
-          hasilAkuisisi,
-          giro,
-          merchant,
-          merchantIntensifikasi,
-          merchantEkstensifikasi,
-          pebisnis,
-          livinNextG,
-        }),
-      );
-      for (const file of buktiFiles) {
-        formData.append("bukti", file);
-      }
-
-      const res = await fetch("/api/daily-report", {
-        method: "POST",
-        body: formData,
-      });
-      const data = (await res.json()) as {
-        error?: string;
-        id?: string;
+      const payload = {
+        kodeCabang: page1.kodeCabang,
+        tanggalKunjungan: page1.tanggalKunjungan,
+        jenisProduk: page1.jenisProduk,
+        tabungan,
+        hasilAkuisisi,
+        giro,
+        merchant,
+        merchantIntensifikasi,
+        merchantEkstensifikasi,
+        pebisnis,
+        livinNextG,
       };
 
+      async function readJson(res: Response) {
+        const text = await res.text();
+        if (!text) {
+          throw new Error(
+            res.status === 413
+              ? "File terlalu besar untuk diupload. Kurangi ukuran foto lalu coba lagi."
+              : `Gagal mengirim report (HTTP ${res.status}).`,
+          );
+        }
+        try {
+          return JSON.parse(text) as { error?: string; id?: string; reportId?: string; uploads?: Array<{ path: string; signedUrl: string; contentType: string; name: string }> };
+        } catch {
+          throw new Error(
+            res.status === 413
+              ? "File terlalu besar untuk diupload. Kurangi ukuran foto lalu coba lagi."
+              : `Server mengembalikan respons tidak valid (HTTP ${res.status}). Coba lagi.`,
+          );
+        }
+      }
+
+      // 1) Siapkan signed upload (hindari batas body Vercel ~4.5MB)
+      const prepareRes = await fetch("/api/daily-report/prepare", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          kodeCabang: page1.kodeCabang,
+          tanggalKunjungan: page1.tanggalKunjungan,
+          files: buktiFiles.map((f) => ({
+            name: f.name,
+            type: f.type,
+            size: f.size,
+          })),
+        }),
+      });
+      const prepare = await readJson(prepareRes);
+
       if (
-        res.status === 503 &&
-        data.error &&
-        isSupabaseNotConfiguredError(data.error)
+        prepareRes.status === 503 &&
+        prepare.error &&
+        isSupabaseNotConfiguredError(prepare.error)
       ) {
         await saveLocalReport({
           kodeCabang: page1.kodeCabang,
           tanggalKunjungan: page1.tanggalKunjungan,
           jenisProduk: page1.jenisProduk,
-          payload: {
-            kodeCabang: page1.kodeCabang,
-            tanggalKunjungan: page1.tanggalKunjungan,
-            jenisProduk: page1.jenisProduk,
-            tabungan,
-            hasilAkuisisi,
-            giro,
-            merchant,
-            merchantIntensifikasi,
-            merchantEkstensifikasi,
-            pebisnis,
-            livinNextG,
-          },
+          payload,
           buktiFiles,
         });
         setSavedLocally(true);
         setStep("done");
         return;
       }
+
+      if (!prepareRes.ok || !prepare.reportId || !prepare.uploads?.length) {
+        throw new Error(prepare.error || "Gagal menyiapkan upload.");
+      }
+
+      // 2) Upload langsung ke Supabase Storage
+      for (let i = 0; i < buktiFiles.length; i++) {
+        const file = buktiFiles[i]!;
+        const slot = prepare.uploads[i];
+        if (!slot?.signedUrl) {
+          throw new Error(`Slot upload untuk "${file.name}" tidak tersedia.`);
+        }
+        const put = await fetch(slot.signedUrl, {
+          method: "PUT",
+          headers: {
+            "Content-Type": slot.contentType || file.type || "image/jpeg",
+          },
+          body: file,
+        });
+        if (!put.ok) {
+          const detail = await put.text().catch(() => "");
+          throw new Error(
+            `Gagal upload "${file.name}". ${detail.slice(0, 120) || `HTTP ${put.status}`}`,
+          );
+        }
+      }
+
+      // 3) Simpan metadata report
+      const res = await fetch("/api/daily-report", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          reportId: prepare.reportId,
+          kodeCabang: page1.kodeCabang,
+          tanggalKunjungan: page1.tanggalKunjungan,
+          jenisProduk: page1.jenisProduk,
+          payload,
+          buktiPaths: prepare.uploads.map((u) => u.path),
+          buktiNames: buktiFiles.map((f) => f.name),
+        }),
+      });
+      const data = await readJson(res);
 
       if (!res.ok || !data.id) {
         throw new Error(data.error || "Gagal mengirim report.");

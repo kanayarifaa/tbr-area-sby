@@ -29,10 +29,99 @@ function checkViewAccess(request: Request) {
   return verifyAdminAccess(request);
 }
 
+type FinalizeBody = {
+  reportId?: string;
+  kodeCabang?: string;
+  tanggalKunjungan?: string;
+  jenisProduk?: string;
+  payload?: Record<string, unknown>;
+  buktiPaths?: string[];
+  buktiNames?: string[];
+};
+
+/** Simpan report setelah file diupload langsung ke Supabase (signed URL). */
 export async function POST(request: Request) {
   try {
     if (!isSupabaseConfigured()) return supabaseNotReady();
 
+    const contentType = request.headers.get("content-type") || "";
+
+    // Mode baru: JSON (file sudah di storage)
+    if (contentType.includes("application/json")) {
+      const body = (await request.json()) as FinalizeBody;
+      const reportId = String(body.reportId ?? "").trim();
+      const kodeCabang = String(body.kodeCabang ?? "").trim();
+      const tanggalKunjungan = String(body.tanggalKunjungan ?? "").trim();
+      const jenisProduk = String(body.jenisProduk ?? "").trim();
+      const buktiPaths = Array.isArray(body.buktiPaths) ? body.buktiPaths : [];
+      const buktiNames = Array.isArray(body.buktiNames) ? body.buktiNames : [];
+      const payload = (body.payload && typeof body.payload === "object"
+        ? body.payload
+        : {}) as Record<string, unknown>;
+
+      if (!reportId || !kodeCabang || !tanggalKunjungan || !jenisProduk) {
+        return NextResponse.json(
+          { error: "Data report tidak lengkap." },
+          { status: 400 },
+        );
+      }
+
+      assertBuktiCount(buktiPaths.length);
+      if (buktiNames.length !== buktiPaths.length) {
+        return NextResponse.json(
+          { error: "Daftar nama file tidak cocok." },
+          { status: 400 },
+        );
+      }
+
+      // Pastikan path milik reportId ini
+      const prefix = `${tanggalKunjungan}/${kodeCabang}/${reportId}/`;
+      for (const path of buktiPaths) {
+        if (!String(path).startsWith(prefix)) {
+          return NextResponse.json(
+            { error: "Path bukti tidak valid." },
+            { status: 400 },
+          );
+        }
+      }
+
+      const supabase = getSupabaseAdmin();
+      const { data, error } = await supabase
+        .from("daily_reports")
+        .insert({
+          id: reportId,
+          kode_cabang: kodeCabang,
+          tanggal_kunjungan: tanggalKunjungan,
+          jenis_produk: jenisProduk,
+          payload: {
+            ...payload,
+            kodeCabang,
+            tanggalKunjungan,
+            jenisProduk,
+          },
+          bukti_paths: buktiPaths,
+          bukti_names: buktiNames,
+        })
+        .select("id, created_at")
+        .single();
+
+      if (error) {
+        return NextResponse.json(
+          { error: `Gagal simpan report: ${error.message}` },
+          { status: 500 },
+        );
+      }
+
+      return NextResponse.json({
+        ok: true,
+        id: data.id,
+        createdAt: data.created_at,
+        buktiPaths,
+        buktiNames,
+      });
+    }
+
+    // Legacy FormData (masih didukung untuk file kecil)
     const form = await request.formData();
     const payloadRaw = form.get("payload");
     if (typeof payloadRaw !== "string") {

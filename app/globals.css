@@ -110,6 +110,15 @@ body {
   animation: tf-label-fade 0.55s ease-out both;
 }
 
+/* Horizontal touch strips / tables */
+.touch-scroll-x {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x;
+  scrollbar-width: thin;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .home-reveal {
     animation: none;

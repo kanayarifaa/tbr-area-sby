@@ -6,7 +6,7 @@ import { EcosystemVisual } from "@/components/home/EcosystemVisual";
 export const metadata: Metadata = {
   title: "Transaction & Funding Tools — Area Surabaya Pemuda",
   description:
-    "Tools dan inovasi untuk mendukung aktivitas Transaction & Funding cabang.",
+    "Tools untuk mendukung aktivitas Transaction & Funding cabang.",
 };
 
 export default function Home() {
@@ -85,7 +85,7 @@ export default function Home() {
             </span>
           </h1>
           <p className="mt-4 max-w-md text-base leading-relaxed text-[#5f6f7f]">
-            Tools dan inovasi untuk mendukung aktivitas Transaction &amp;
+            Tools untuk mendukung aktivitas Transaction &amp;
             Funding cabang.
           </p>
         </div>
@@ -123,7 +123,7 @@ export default function Home() {
                 Branch Activity Hub
               </h2>
               <p className="mt-3 max-w-md text-sm leading-relaxed text-white/85">
-                Reporting dan monitoring aktivitas cabang dalam satu tempat.
+                Reporting dan monitoring aktivitas harian cabang.
               </p>
               <span className="mt-7 inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-semibold text-[#003d79] transition group-hover:bg-[#eef7ff]">
                 Explore

@@ -137,6 +137,8 @@ export function MerchantActivityPosterGenerator({
   const [failedIds, setFailedIds] = useState<Set<string>>(new Set());
   const [crops, setCrops] = useState<Record<string, PhotoCrop>>({});
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const previewWrapRef = useRef<HTMLDivElement | null>(null);
+  const [scale, setScale] = useState(400 / POSTER_WIDTH);
 
   const initialLibrary = useMemo(() => libraryFromInput(inputShots), []);
   const [library, setLibrary] = useState<LibraryPhoto[]>(initialLibrary);
@@ -221,6 +223,19 @@ export function MerchantActivityPosterGenerator({
   useEffect(() => {
     if (slideIndex !== safeSlideIndex) setSlideIndex(safeSlideIndex);
   }, [slideIndex, safeSlideIndex]);
+
+  useEffect(() => {
+    const el = previewWrapRef.current;
+    if (!el) return;
+    const update = () => {
+      const width = el.clientWidth;
+      if (width > 0) setScale(Math.min(1, width / POSTER_WIDTH));
+    };
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [activePhotos.length, safeSlideIndex]);
 
   const previewEditor: PhotoEditorApi = useMemo(() => {
     return {
@@ -393,7 +408,6 @@ export function MerchantActivityPosterGenerator({
     }
   }
 
-  const scale = 400 / POSTER_WIDTH;
   const atMaxActive = activePhotos.length >= MAX_PHOTOS;
 
   if (library.length === 0) {
@@ -433,7 +447,7 @@ export function MerchantActivityPosterGenerator({
                 key={photo.id}
                 type="button"
                 onClick={() => addToPoster(photo.id)}
-                className="relative h-16 w-16 overflow-hidden rounded-xl ring-1 ring-[#d9e2f3]"
+                className="relative h-[72px] w-[72px] overflow-hidden rounded-xl ring-1 ring-[#d9e2f3]"
                 title="Add to Poster"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -570,17 +584,18 @@ export function MerchantActivityPosterGenerator({
                 slide).
               </p>
             )}
-            <div className="mt-2 flex gap-2 overflow-x-auto pb-1">
+            <div className="touch-scroll-x mt-2 flex gap-2 pb-2">
               {activePhotos.map((shot, i) => (
                 <div
                   key={shot.id || `${shot.url}-${i}`}
-                  className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-[#e8eef5] ring-1 ring-[#d9e2f3]"
+                  className="relative h-[72px] w-[72px] shrink-0 overflow-hidden rounded-xl bg-[#e8eef5] ring-1 ring-[#d9e2f3]"
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={proxiedThumb(shot.url)}
                     alt=""
                     className="h-full w-full object-cover"
+                    draggable={false}
                   />
                   <button
                     type="button"
@@ -590,7 +605,7 @@ export function MerchantActivityPosterGenerator({
                         ? removeFromPosterById(shot.id)
                         : removeFromPosterAtActiveIndex(i)
                     }
-                    className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-black/65 text-[11px] font-bold text-white hover:bg-black/80"
+                    className="absolute top-1 right-1 flex h-8 w-8 items-center justify-center rounded-full bg-black/65 text-sm font-bold text-white"
                   >
                     ×
                   </button>
@@ -608,14 +623,14 @@ export function MerchantActivityPosterGenerator({
                 Foto yang dihapus dari poster tetap tersimpan di sini dan dapat
                 ditambahkan kembali.
               </p>
-              <div className="mt-2 flex gap-2 overflow-x-auto pb-1">
+              <div className="touch-scroll-x mt-2 flex gap-2 pb-2">
                 {availablePhotos.map((photo) => (
                   <button
                     key={photo.id}
                     type="button"
                     disabled={atMaxActive}
                     onClick={() => addToPoster(photo.id)}
-                    className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl ring-1 ring-[#d9e2f3] disabled:opacity-40"
+                    className="relative h-[72px] w-[72px] shrink-0 overflow-hidden rounded-xl ring-1 ring-[#d9e2f3] disabled:opacity-40"
                     title="Add to Poster"
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -623,9 +638,10 @@ export function MerchantActivityPosterGenerator({
                       src={proxiedThumb(photo.url)}
                       alt=""
                       className="h-full w-full object-cover"
+                      draggable={false}
                     />
-                    <span className="absolute inset-x-0 bottom-0 bg-black/55 py-0.5 text-center text-[9px] font-semibold text-white">
-                      Add to Poster
+                    <span className="absolute inset-x-0 bottom-0 bg-black/55 py-1 text-center text-[10px] font-semibold text-white">
+                      Add
                     </span>
                   </button>
                 ))}
@@ -687,7 +703,7 @@ export function MerchantActivityPosterGenerator({
                 setSlideIndex((i) => Math.max(0, i - 1));
                 setSelectedKey(null);
               }}
-              className="rounded-full bg-white px-3 py-1.5 text-xs font-semibold ring-1 ring-[#d9e2f3] disabled:opacity-40"
+              className="min-h-11 rounded-full bg-white px-4 py-2 text-sm font-semibold ring-1 ring-[#d9e2f3] disabled:opacity-40"
             >
               Prev
             </button>
@@ -701,7 +717,7 @@ export function MerchantActivityPosterGenerator({
                 setSlideIndex((i) => Math.min(slides.length - 1, i + 1));
                 setSelectedKey(null);
               }}
-              className="rounded-full bg-white px-3 py-1.5 text-xs font-semibold ring-1 ring-[#d9e2f3] disabled:opacity-40"
+              className="min-h-11 rounded-full bg-white px-4 py-2 text-sm font-semibold ring-1 ring-[#d9e2f3] disabled:opacity-40"
             >
               Next
             </button>
@@ -719,29 +735,35 @@ export function MerchantActivityPosterGenerator({
         <div className="mb-2">
           <p className="text-sm font-semibold text-[#003d79]">Poster Preview</p>
         </div>
-        <div
-          className="mx-auto overflow-hidden rounded-[18px] shadow-[0_28px_70px_rgba(0,61,121,0.28)] ring-1 ring-[#d9e2f3]"
-          style={{ width: POSTER_WIDTH * scale, height: POSTER_HEIGHT * scale }}
-        >
+        <div ref={previewWrapRef} className="mx-auto w-full max-w-[400px]">
           <div
+            className="mx-auto overflow-hidden rounded-[18px] shadow-[0_28px_70px_rgba(0,61,121,0.28)] ring-1 ring-[#d9e2f3]"
             style={{
-              width: POSTER_WIDTH,
-              height: POSTER_HEIGHT,
-              transform: `scale(${scale})`,
-              transformOrigin: "top left",
+              width: POSTER_WIDTH * scale,
+              height: POSTER_HEIGHT * scale,
+              maxWidth: "100%",
             }}
           >
-            <PosterCampaignCanvas
-              design={activeSlide}
-              content={content}
-              onPhotoFail={onPhotoFail}
-              photoEditor={previewEditor}
-            />
+            <div
+              style={{
+                width: POSTER_WIDTH,
+                height: POSTER_HEIGHT,
+                transform: `scale(${scale})`,
+                transformOrigin: "top left",
+              }}
+            >
+              <PosterCampaignCanvas
+                design={activeSlide}
+                content={content}
+                onPhotoFail={onPhotoFail}
+                photoEditor={previewEditor}
+              />
+            </div>
           </div>
         </div>
 
         {selectedKey ? (
-          <div className="mt-3 rounded-2xl border border-[#d9e2f3] bg-white p-3 shadow-sm">
+          <div className="sticky bottom-0 z-20 mt-3 rounded-2xl border border-[#d9e2f3] bg-white/95 p-3 shadow-sm backdrop-blur-sm pb-[max(0.75rem,env(safe-area-inset-bottom))]">
             <div className="mb-2 flex items-center justify-between gap-2">
               <p className="text-[11px] font-semibold tracking-[0.14em] text-[#4eb0e5] uppercase">
                 Adjust Photo
@@ -749,7 +771,7 @@ export function MerchantActivityPosterGenerator({
               <button
                 type="button"
                 onClick={() => setSelectedKey(null)}
-                className="text-xs font-semibold text-[#5f6f7f] hover:text-[#003d79]"
+                className="min-h-11 min-w-11 rounded-full px-3 text-sm font-semibold text-[#5f6f7f]"
               >
                 Done
               </button>
@@ -765,7 +787,7 @@ export function MerchantActivityPosterGenerator({
                     scale: selectedCrop.scale - 0.1,
                   })
                 }
-                className="flex h-8 w-8 items-center justify-center rounded-lg bg-white text-sm font-bold text-[#003d79] ring-1 ring-[#d9e2f3]"
+                className="flex h-11 w-11 items-center justify-center rounded-xl bg-white text-lg font-bold text-[#003d79] ring-1 ring-[#d9e2f3]"
               >
                 −
               </button>
@@ -781,7 +803,7 @@ export function MerchantActivityPosterGenerator({
                     scale: Number(e.target.value) / 100,
                   })
                 }
-                className="h-2 flex-1 cursor-pointer accent-[#003d79]"
+                className="h-3 flex-1 cursor-pointer accent-[#003d79]"
               />
               <button
                 type="button"
@@ -792,7 +814,7 @@ export function MerchantActivityPosterGenerator({
                     scale: selectedCrop.scale + 0.1,
                   })
                 }
-                className="flex h-8 w-8 items-center justify-center rounded-lg bg-white text-sm font-bold text-[#003d79] ring-1 ring-[#d9e2f3]"
+                className="flex h-11 w-11 items-center justify-center rounded-xl bg-white text-lg font-bold text-[#003d79] ring-1 ring-[#d9e2f3]"
               >
                 +
               </button>
@@ -801,18 +823,18 @@ export function MerchantActivityPosterGenerator({
               </span>
             </div>
 
-            <div className="mt-2 flex flex-wrap gap-2">
+            <div className="mt-3 flex flex-wrap gap-2">
               <button
                 type="button"
                 onClick={resetSelectedCrop}
-                className="rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-[#003d79] ring-1 ring-[#d9e2f3]"
+                className="min-h-11 rounded-full bg-white px-4 py-2.5 text-sm font-semibold text-[#003d79] ring-1 ring-[#d9e2f3]"
               >
                 Reset Crop
               </button>
               <button
                 type="button"
                 onClick={handleRemoveSelected}
-                className="rounded-full bg-[#fff1f1] px-3 py-1.5 text-xs font-semibold text-[#b42318] ring-1 ring-[#f3c0c0]"
+                className="min-h-11 rounded-full bg-[#fff1f1] px-4 py-2.5 text-sm font-semibold text-[#b42318] ring-1 ring-[#f3c0c0]"
               >
                 Remove from Poster
               </button>

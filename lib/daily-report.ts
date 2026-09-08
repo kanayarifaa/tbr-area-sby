@@ -1,5 +1,7 @@
 /** Daily Activity Report — shared options & types */
 
+import { getWIBDate } from "@/lib/wib";
+
 export const BRANCH_CODES = [
   "14200",
   "14201",
@@ -145,11 +147,7 @@ export const BUKTI_MAX_BYTES = 10 * 1024 * 1024; // 10 MB
 export const BUKTI_ACCEPT = "image/*,.pdf,.doc,.docx,.xls,.xlsx";
 
 export function todayLocalISODate(): string {
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, "0");
-  const d = String(now.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
+  return getWIBDate();
 }
 
 export function formatDateId(iso: string): string {

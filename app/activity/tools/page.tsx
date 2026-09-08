@@ -42,9 +42,9 @@ export default function ActivityToolsPage() {
 
         <PlatformBreadcrumb
           items={[
-            { label: "Transaction & Funding Tools", href: "/" },
-            { label: "Branch Activity Hub", href: "/activity" },
-            { label: "Activity Tools" },
+            { label: "Transaction & Funding Tools", href: "/", shortLabel: "Tools" },
+            { label: "Branch Activity Hub", href: "/activity", shortLabel: "Activity" },
+            { label: "Activity Tools", shortLabel: "Tools" },
           ]}
         />
 

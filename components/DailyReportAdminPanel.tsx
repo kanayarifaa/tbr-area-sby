@@ -21,6 +21,7 @@ import {
   loadLocalReports,
   seedLocalMerchantReports,
 } from "@/lib/daily-report-local-store";
+import { getWIBDate } from "@/lib/wib";
 
 function isImageName(name: string) {
   return /\.(jpe?g|png|gif|webp|heic|heif)$/i.test(name);
@@ -75,7 +76,7 @@ function RawExcelPreview({
       <p className="mt-1 text-xs text-[#7a8a99]">
         Preview mengikuti Excel yang dipilih: satu baris = satu report.
       </p>
-      <div className="mt-4 overflow-x-auto rounded-2xl border border-[#d9e2f3]">
+      <div className="touch-scroll-x mt-4 overflow-x-auto rounded-2xl border border-[#d9e2f3]">
         <table className="min-w-[900px] border-collapse text-xs">
           <thead>
             <tr>
@@ -232,8 +233,7 @@ export function DailyReportAdminPanel() {
       setReports(filterReports(allReports));
 
       if (jenisProduk === "Merchant") {
-        const mtdEnd =
-          tanggalSampai || new Date().toISOString().slice(0, 10);
+        const mtdEnd = tanggalSampai || getWIBDate();
         const mtdParams = new URLSearchParams({
           limit: "500",
           jenisProduk: "Merchant",

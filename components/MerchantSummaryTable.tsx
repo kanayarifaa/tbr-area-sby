@@ -69,7 +69,7 @@ export function MerchantSummaryTable({
       : "DTD";
 
   return (
-    <section className="rounded-[24px] bg-white p-5 shadow-[0_10px_40px_rgba(0,61,121,0.08)] sm:p-7">
+    <section className="rounded-[24px] bg-white p-4 shadow-[0_10px_40px_rgba(0,61,121,0.08)] sm:p-7">
       <div className="mb-4">
         <h3 className="font-[family-name:var(--font-display)] text-xl font-semibold text-[#1c2b3a]">
           {title}
@@ -77,9 +77,12 @@ export function MerchantSummaryTable({
         {subtitle ? (
           <p className="mt-1 text-xs leading-relaxed text-[#7a8a99]">{subtitle}</p>
         ) : null}
+        <p className="mt-2 text-xs font-medium text-[#007dff] sm:hidden">
+          Geser tabel ke samping untuk melihat semua kolom →
+        </p>
       </div>
 
-      <div className="overflow-x-auto rounded-2xl border border-[#d9e2f3]">
+      <div className="touch-scroll-x -mx-4 rounded-none border-y border-[#d9e2f3] sm:mx-0 sm:rounded-2xl sm:border">
         <table className="min-w-[1280px] border-separate border-spacing-0 text-xs">
           <thead>
             <tr>
@@ -91,13 +94,13 @@ export function MerchantSummaryTable({
               </th>
               <th
                 rowSpan={4}
-                className="sticky left-[72px] z-30 w-[220px] min-w-[220px] max-w-[220px] bg-[#203864] px-3 py-3 text-center font-bold text-white"
+                className="sticky left-[72px] z-30 w-[200px] min-w-[200px] max-w-[240px] bg-[#203864] px-3 py-3 text-center font-bold text-white"
               >
                 Cabang
               </th>
               <th
                 rowSpan={4}
-                className="sticky left-[292px] z-30 w-[88px] min-w-[88px] max-w-[88px] border-r border-[#d9e2f3] bg-[#203864] px-3 py-3 text-center font-bold text-white shadow-[4px_0_8px_rgba(0,61,121,0.12)]"
+                className="sticky left-[272px] z-30 w-[88px] min-w-[88px] max-w-[88px] border-r border-[#d9e2f3] bg-[#203864] px-3 py-3 text-center font-bold text-white shadow-[4px_0_8px_rgba(0,61,121,0.12)]"
               >
                 Kelas Cabang
               </th>
@@ -228,14 +231,15 @@ export function MerchantSummaryTable({
                     {row["Kode Unit"]}
                   </td>
                   <td
-                    className={`sticky left-[72px] z-20 w-[220px] min-w-[220px] max-w-[220px] border-t border-[#d9e2f3] px-3 py-2 text-left whitespace-nowrap font-semibold ${cellBg} ${
+                    className={`sticky left-[72px] z-20 w-[200px] min-w-[200px] max-w-[240px] border-t border-[#d9e2f3] px-3 py-2 text-left font-semibold leading-snug break-words ${cellBg} ${
                       highlighted ? "text-[#003d79]" : ""
                     }`}
+                    title={String(row.Cabang || "")}
                   >
                     {row.Cabang}
                   </td>
                   <td
-                    className={`sticky left-[292px] z-20 w-[88px] min-w-[88px] max-w-[88px] border-t border-r border-[#d9e2f3] px-3 py-2 text-center shadow-[4px_0_8px_rgba(0,61,121,0.08)] ${cellBg}`}
+                    className={`sticky left-[272px] z-20 w-[88px] min-w-[88px] max-w-[88px] border-t border-r border-[#d9e2f3] px-3 py-2 text-center shadow-[4px_0_8px_rgba(0,61,121,0.08)] ${cellBg}`}
                   >
                     {row["Kelas Cabang"]}
                   </td>
@@ -260,10 +264,10 @@ export function MerchantSummaryTable({
               <td className="sticky left-0 z-20 w-[72px] min-w-[72px] max-w-[72px] border-t-2 border-[#b88600] bg-[#FFC000] px-3 py-2 text-center font-bold">
                 142
               </td>
-              <td className="sticky left-[72px] z-20 w-[220px] min-w-[220px] max-w-[220px] border-t-2 border-[#b88600] bg-[#FFC000] px-3 py-2 font-bold whitespace-nowrap">
+              <td className="sticky left-[72px] z-20 w-[200px] min-w-[200px] max-w-[240px] border-t-2 border-[#b88600] bg-[#FFC000] px-3 py-2 font-bold leading-snug break-words">
                 AREA SURABAYA PEMUDA
               </td>
-              <td className="sticky left-[292px] z-20 w-[88px] min-w-[88px] max-w-[88px] border-t-2 border-r border-[#b88600] bg-[#FFC000] px-3 py-2 text-center font-bold shadow-[4px_0_8px_rgba(0,61,121,0.08)]">
+              <td className="sticky left-[272px] z-20 w-[88px] min-w-[88px] max-w-[88px] border-t-2 border-r border-[#b88600] bg-[#FFC000] px-3 py-2 text-center font-bold shadow-[4px_0_8px_rgba(0,61,121,0.08)]">
                 A.1
               </td>
               {MERCHANT_SUMMARY_METRIC_KEYS.map((key) => (

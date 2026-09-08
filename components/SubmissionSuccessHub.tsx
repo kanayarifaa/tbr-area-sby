@@ -120,7 +120,7 @@ export function SubmissionSuccessHub({ initial = null }: Props) {
             <p className="text-xs font-semibold tracking-wide text-[#7a8a99] uppercase">
               Dokumentasi yang baru dikirim
             </p>
-            <div className="mt-2 flex gap-2 overflow-x-auto pb-1">
+            <div className="mt-2 touch-scroll-x flex gap-2 pb-1">
               {summary.photoPreviewUrls.map((url) => (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img

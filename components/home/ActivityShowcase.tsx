@@ -9,6 +9,7 @@ import type {
   HomeMomentPhoto,
   HomepagePayload,
 } from "@/lib/homepage-data";
+import { useWibCalendarDay } from "@/lib/use-wib-calendar-day";
 
 type Props = {
   initial: HomepagePayload;
@@ -130,7 +131,35 @@ function MomentsMarquee({
 }
 
 export function ActivityShowcase({ initial }: Props) {
-  const data = initial;
+  const [data, setData] = useState(initial);
+  const wibDay = useWibCalendarDay();
+  const lastFetchedDay = useRef(initial.today);
+
+  useEffect(() => {
+    setData(initial);
+    lastFetchedDay.current = initial.today;
+  }, [initial]);
+
+  useEffect(() => {
+    if (wibDay === lastFetchedDay.current) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch("/api/home");
+        if (!res.ok) return;
+        const json = (await res.json()) as HomepagePayload;
+        if (cancelled) return;
+        setData(json);
+        lastFetchedDay.current = json.today;
+      } catch {
+        // keep current snapshot
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [wibDay]);
+
   const hero = data.heroPhotos;
   const glanceItems = [
     { label: "Reports Today", value: data.glance.reportsToday },
@@ -171,7 +200,7 @@ export function ActivityShowcase({ initial }: Props) {
       <div className="relative mx-auto max-w-6xl px-5 sm:px-8">
         <PlatformBreadcrumb
           items={[
-            { label: "Transaction & Funding Tools", href: "/" },
+            { label: "Transaction & Funding Tools", href: "/", shortLabel: "Tools" },
             { label: "Branch Activity Hub" },
           ]}
         />
@@ -376,7 +405,7 @@ export function ActivityShowcase({ initial }: Props) {
                   </div>
                 </div>
                 <p className="shrink-0 text-xs font-medium text-[#9aa8b6]">
-                  {item.timeLabel.replace(":", ".")}
+                  {item.timeLabel}
                 </p>
               </li>
             ))}

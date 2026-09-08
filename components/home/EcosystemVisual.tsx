@@ -4,29 +4,51 @@ import { useEffect, useMemo, useState } from "react";
 import { BRANCH_CODES } from "@/lib/daily-report";
 import { BRANCH_INFO } from "@/lib/daily-report-branches";
 
-const CX = 240;
-const CY = 198;
-
-type ClusterId = "sbyA" | "sbyB" | "sbyC" | "mojo" | "jombang";
-
-const CLUSTER_HUBS: Record<ClusterId, { x: number; y: number }> = {
-  sbyA: { x: 168, y: 118 },
-  sbyB: { x: 338, y: 138 },
-  sbyC: { x: 302, y: 288 },
-  mojo: { x: 112, y: 268 },
-  jombang: { x: 148, y: 332 },
-};
-
-type BranchNode = {
+type BranchItem = {
   code: string;
   name: string;
   label: string;
-  cluster: ClusterId;
-  x: number;
-  y: number;
-  hubX: number;
-  hubY: number;
 };
+
+type LabelSlot = {
+  id: string;
+  top: string;
+  left?: string;
+  right?: string;
+  align: "left" | "right";
+  /** Desktop-only slots are hidden on compact layouts */
+  desktopOnly?: boolean;
+};
+
+/** Curated, collision-safe label anchors outside the protected center. */
+const DESKTOP_SLOTS: LabelSlot[] = [
+  { id: "leftTop", top: "10%", left: "2%", align: "left" },
+  { id: "leftMid", top: "38%", left: "0%", align: "left" },
+  { id: "leftBot", top: "66%", left: "3%", align: "left" },
+  { id: "rightTop", top: "12%", right: "1%", align: "right" },
+  { id: "rightMid", top: "42%", right: "0%", align: "right" },
+  { id: "rightBot", top: "70%", right: "4%", align: "right" },
+  { id: "lower", top: "88%", left: "34%", align: "left", desktopOnly: true },
+];
+
+const MOBILE_SLOTS: LabelSlot[] = [
+  { id: "m1", top: "8%", left: "2%", align: "left" },
+  { id: "m2", top: "8%", right: "2%", align: "right" },
+  { id: "m3", top: "88%", left: "18%", align: "left" },
+];
+
+const ROTATE_MS = 6500;
+
+function shortenBranchLabel(name: string) {
+  return name.replace(/^SURABAYA\s+/i, "").trim();
+}
+
+function buildBranches(): BranchItem[] {
+  return BRANCH_CODES.map((code) => {
+    const name = BRANCH_INFO[code]?.name || code;
+    return { code, name, label: shortenBranchLabel(name) };
+  });
+}
 
 function hash01(seed: string) {
   let h = 2166136261;
@@ -37,71 +59,13 @@ function hash01(seed: string) {
   return (h >>> 0) / 4294967295;
 }
 
-function shortenBranchLabel(name: string) {
-  return name.replace(/^SURABAYA\s+/i, "").trim();
-}
-
-function clusterFor(code: string, name: string): ClusterId {
-  if (name.startsWith("JOMBANG")) return "jombang";
-  if (name.startsWith("MOJOKERTO") || name === "MOJOSARI") return "mojo";
-  const bucket = Math.floor(hash01(code) * 3);
-  return bucket === 0 ? "sbyA" : bucket === 1 ? "sbyB" : "sbyC";
-}
-
-function clamp(n: number, min: number, max: number) {
-  return Math.min(max, Math.max(min, n));
-}
-
-/** Build one node per branch from the shared master data. */
-function buildBranchNodes(): BranchNode[] {
-  return BRANCH_CODES.map((code) => {
-    const name = BRANCH_INFO[code]?.name || code;
-    const cluster = clusterFor(code, name);
-    const hub = CLUSTER_HUBS[cluster];
-    const angle = hash01(`${code}:a`) * Math.PI * 2;
-    const radius = 16 + hash01(`${code}:r`) * 48;
-    const jitterX = (hash01(`${code}:jx`) - 0.5) * 14;
-    const jitterY = (hash01(`${code}:jy`) - 0.5) * 14;
-    const x = clamp(hub.x + Math.cos(angle) * radius + jitterX, 28, 452);
-    const y = clamp(hub.y + Math.sin(angle) * radius + jitterY, 28, 372);
-    return {
-      code,
-      name,
-      label: shortenBranchLabel(name),
-      cluster,
-      x,
-      y,
-      hubX: hub.x,
-      hubY: hub.y,
-    };
-  });
-}
-
-function curvedPath(
-  x1: number,
-  y1: number,
-  x2: number,
-  y2: number,
-  bend = 0.22,
-) {
-  const mx = (x1 + x2) / 2;
-  const my = (y1 + y2) / 2;
-  const dx = x2 - x1;
-  const dy = y2 - y1;
-  const cx = mx - dy * bend;
-  const cy = my + dx * bend;
-  return `M${x1.toFixed(1)} ${y1.toFixed(1)} Q${cx.toFixed(1)} ${cy.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}`;
-}
-
-const LABEL_BATCH = 5;
-const ROTATE_MS = 5500;
-
 /**
- * Decorative Area–branch network.
- * Nodes = every BRANCH_CODES entry. Labels rotate through that same list.
+ * Editorial “Connected Branch Landscape” — brand visual, not a network chart.
+ * Labels only render in predefined safe slots that never enter the protected center.
  */
 export function EcosystemVisual() {
-  const nodes = useMemo(() => buildBranchNodes(), []);
+  const branches = useMemo(() => buildBranches(), []);
+  const branchCount = branches.length;
   const [batch, setBatch] = useState(0);
   const [reduceMotion, setReduceMotion] = useState(false);
   const [compact, setCompact] = useState(false);
@@ -122,239 +86,221 @@ export function EcosystemVisual() {
     };
   }, []);
 
+  const slots = compact ? MOBILE_SLOTS : DESKTOP_SLOTS;
+  const labelCount = slots.length;
+
   useEffect(() => {
-    if (reduceMotion || nodes.length === 0) return;
+    if (reduceMotion || branches.length === 0) return;
     const id = window.setInterval(() => {
-      setBatch((b) => (b + 1) % Math.ceil(nodes.length / LABEL_BATCH));
+      setBatch((b) => (b + 1) % Math.ceil(branches.length / labelCount));
     }, ROTATE_MS);
     return () => window.clearInterval(id);
-  }, [nodes.length, reduceMotion]);
+  }, [branches.length, labelCount, reduceMotion]);
 
-  const labelCount = compact ? 3 : LABEL_BATCH;
-  const start = (batch * LABEL_BATCH) % nodes.length;
-  const labeled = useMemo(() => {
-    const picked: BranchNode[] = [];
-    for (let i = 0; i < labelCount; i++) {
-      picked.push(nodes[(start + i) % nodes.length]!);
-    }
-    return picked;
-  }, [nodes, start, labelCount]);
+  const start = (batch * labelCount) % Math.max(branches.length, 1);
 
-  const labeledCodes = useMemo(
-    () => new Set(labeled.map((n) => n.code)),
-    [labeled],
-  );
-
-  const activePaths = useMemo(() => {
-    const paths: { id: string; d: string; strong: boolean }[] = [];
-    // Always a few structural hub→center links (subtle)
-    (Object.keys(CLUSTER_HUBS) as ClusterId[]).forEach((id, i) => {
-      const hub = CLUSTER_HUBS[id];
-      paths.push({
-        id: `hub-${id}`,
-        d: curvedPath(hub.x, hub.y, CX, CY, 0.12 + i * 0.02),
-        strong: false,
-      });
+  const highlighted = useMemo(() => {
+    if (branches.length === 0) return [];
+    return Array.from({ length: labelCount }, (_, i) => {
+      return branches[(start + i) % branches.length]!;
     });
-    // Highlighted branches: node→hub (+ hub already to center)
-    for (const n of labeled) {
-      paths.push({
-        id: `n-${n.code}`,
-        d: curvedPath(n.x, n.y, n.hubX, n.hubY, 0.18),
-        strong: true,
-      });
-      paths.push({
-        id: `h-${n.code}`,
-        d: curvedPath(n.hubX, n.hubY, CX, CY, 0.14),
-        strong: true,
-      });
-    }
-    // A few neighbor links among labeled set for organic density
-    for (let i = 0; i < labeled.length - 1; i++) {
-      const a = labeled[i]!;
-      const b = labeled[i + 1]!;
-      if (a.cluster === b.cluster) {
-        paths.push({
-          id: `p-${a.code}-${b.code}`,
-          d: curvedPath(a.x, a.y, b.x, b.y, 0.2),
-          strong: true,
-        });
-      }
-    }
-    return paths.slice(0, compact ? 8 : 12);
-  }, [labeled, compact]);
+  }, [branches, start, labelCount]);
 
-  const flowTargets = labeled.slice(0, 2);
+  const ribbonMarkers = useMemo(() => {
+    // Markers sit only along the ribbon path — not near the protected center text.
+    return branches.map((b, i) => {
+      const t = (i + 0.35) / Math.max(branches.length, 1);
+      // Sample the main flow curve (viewBox 480×400)
+      const x = 36 + t * 408 + (hash01(`${b.code}:rx`) - 0.5) * 18;
+      const y =
+        78 +
+        Math.sin(t * Math.PI * 1.15 + 0.15) * 58 +
+        t * 48 +
+        (hash01(`${b.code}:ry`) - 0.5) * 14;
+      return {
+        code: b.code,
+        x: Math.min(448, Math.max(28, x)),
+        y: Math.min(210, Math.max(58, y)),
+        r: 1.8 + hash01(`${b.code}:rr`) * 2.2,
+      };
+    });
+  }, [branches]);
 
   return (
     <div
       aria-hidden
-      className="relative mx-auto h-[280px] w-full max-w-[420px] sm:h-[340px] sm:max-w-none lg:h-[380px] lg:translate-x-2"
+      className="relative mx-auto h-[300px] w-full max-w-[440px] sm:h-[370px] sm:max-w-none lg:h-[400px] lg:translate-x-1"
     >
-      <div className="tf-float-a pointer-events-none absolute -top-10 -right-8 h-48 w-48 rounded-full bg-[#007dff]/12 blur-3xl" />
-      <div className="tf-float-b pointer-events-none absolute -bottom-8 left-0 h-40 w-40 rounded-full bg-[#003d79]/[0.08] blur-3xl" />
+      {/* Atmosphere — soft depth only */}
+      <div className="tf-float-a pointer-events-none absolute -top-10 right-[-8%] h-56 w-56 rounded-full bg-[#007dff]/18 blur-3xl" />
+      <div className="tf-float-b pointer-events-none absolute bottom-[-6%] left-[-10%] h-48 w-48 rounded-full bg-[#003d79]/12 blur-3xl" />
+      <div className="pointer-events-none absolute top-[42%] left-[42%] h-36 w-36 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#007dff]/[0.09] blur-2xl" />
       <div
-        className="pointer-events-none absolute inset-8 rounded-full opacity-[0.28]"
+        className="pointer-events-none absolute inset-6 opacity-[0.22]"
         style={{
           backgroundImage:
-            "radial-gradient(circle at 1px 1px, rgba(0,61,121,0.08) 1px, transparent 0)",
-          backgroundSize: "16px 16px",
+            "radial-gradient(circle at 1px 1px, rgba(0,61,121,0.11) 1px, transparent 0)",
+          backgroundSize: "15px 15px",
           maskImage:
-            "radial-gradient(ellipse at center, black 30%, transparent 75%)",
+            "radial-gradient(ellipse at 55% 40%, black 20%, transparent 70%)",
           WebkitMaskImage:
-            "radial-gradient(ellipse at center, black 30%, transparent 75%)",
+            "radial-gradient(ellipse at 55% 40%, black 20%, transparent 70%)",
         }}
       />
 
+      {/* Ultra-low watermark for editorial depth */}
+      <p
+        className="pointer-events-none absolute top-[18%] left-[28%] z-0 select-none font-display text-[7.5rem] leading-none font-semibold tracking-tight text-[#003d79]/[0.04] sm:text-[9rem]"
+        aria-hidden
+      >
+        142
+      </p>
+
+      {/* ZONE B — Visual flow (behind protected copy, above atmosphere) */}
       <svg
         viewBox="0 0 480 400"
-        className="absolute inset-0 h-full w-full"
+        className="absolute inset-0 z-[1] h-full w-full"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
       >
         <defs>
-          <linearGradient id="tfNetStroke" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#003d79" stopOpacity="0.12" />
-            <stop offset="50%" stopColor="#007dff" stopOpacity="0.42" />
-            <stop offset="100%" stopColor="#4eb0e5" stopOpacity="0.18" />
+          <linearGradient id="tfLandscapeRibbon" x1="0%" y1="0%" x2="100%" y2="40%">
+            <stop offset="0%" stopColor="#4eb0e5" stopOpacity="0.12" />
+            <stop offset="35%" stopColor="#007dff" stopOpacity="0.55" />
+            <stop offset="70%" stopColor="#003d79" stopOpacity="0.35" />
+            <stop offset="100%" stopColor="#4eb0e5" stopOpacity="0.1" />
+          </linearGradient>
+          <linearGradient id="tfLandscapeTrail" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stopColor="#007dff" stopOpacity="0" />
+            <stop offset="50%" stopColor="#007dff" stopOpacity="0.14" />
+            <stop offset="100%" stopColor="#007dff" stopOpacity="0" />
           </linearGradient>
         </defs>
 
-        {/* Faint permanent mesh: every node → its cluster hub */}
-        {nodes.map((n) => (
-          <path
-            key={`mesh-${n.code}`}
-            d={curvedPath(n.x, n.y, n.hubX, n.hubY, 0.16)}
-            stroke="#007dff"
-            strokeOpacity={0.06}
-            strokeWidth={0.9}
-            strokeLinecap="round"
-          />
-        ))}
-
-        {/* Active highlighted paths */}
-        {activePaths.map((p) => (
-          <path
-            key={p.id}
-            id={p.strong ? `tf-active-${p.id}` : undefined}
-            d={p.d}
-            stroke="url(#tfNetStroke)"
-            strokeOpacity={p.strong ? 0.7 : 0.22}
-            strokeWidth={p.strong ? 1.35 : 1}
-            strokeLinecap="round"
-            className="transition-opacity duration-700"
-          />
-        ))}
-
-        {/* Cluster hub soft points */}
-        {(Object.entries(CLUSTER_HUBS) as [ClusterId, { x: number; y: number }][]).map(
-          ([id, hub]) => (
-            <circle
-              key={id}
-              cx={hub.x}
-              cy={hub.y}
-              r={3.2}
-              fill="#4eb0e5"
-              fillOpacity={0.35}
-            />
-          ),
-        )}
-
-        {/* All branch nodes */}
-        {nodes.map((n) => {
-          const active = labeledCodes.has(n.code);
-          return (
-            <g key={n.code}>
-              <circle
-                cx={n.x}
-                cy={n.y}
-                r={active ? 5.5 : 2.6 + hash01(n.code) * 1.6}
-                fill={active ? "#007dff" : "#4eb0e5"}
-                fillOpacity={active ? 0.95 : 0.35 + hash01(`${n.code}:o`) * 0.25}
-                className={
-                  active && !reduceMotion ? "tf-node-pulse" : undefined
-                }
-              />
-              {active ? (
-                <circle
-                  cx={n.x}
-                  cy={n.y}
-                  r={9}
-                  stroke="#007dff"
-                  strokeOpacity={0.22}
-                  strokeWidth={1}
-                />
-              ) : null}
-            </g>
-          );
-        })}
-
-        {/* Area center */}
-        <circle cx={CX} cy={CY} r={18} fill="#003d79" fillOpacity={0.08} />
-        <circle cx={CX} cy={CY} r={9.5} fill="#003d79" />
-        <circle
-          cx={CX}
-          cy={CY}
-          r={14}
-          stroke="#003d79"
-          strokeOpacity={0.28}
-          strokeWidth={1.2}
+        {/* Soft trail under the main ribbon */}
+        <path
+          d="M20 105 C110 55, 190 145, 265 128 C340 110, 390 70, 470 95"
+          stroke="url(#tfLandscapeTrail)"
+          strokeWidth="18"
+          strokeLinecap="round"
+          className={compact ? "opacity-40" : undefined}
         />
-        <text
-          x={CX}
-          y={CY - 22}
-          textAnchor="middle"
-          fill="#003d79"
-          fillOpacity={0.72}
-          fontSize={7.5}
-          fontFamily="var(--font-jakarta), ui-sans-serif, system-ui, sans-serif"
-          fontWeight={600}
-          letterSpacing="0.14em"
-        >
-          AREA 142
-        </text>
 
-        {/* Rotating branch labels */}
-        {labeled.map((n) => {
-          const above = n.y < CY;
-          const tx = clamp(n.x + (n.x < CX ? -4 : 4), 40, 440);
-          const ty = above ? n.y - 12 : n.y + 16;
-          return (
-            <text
-              key={`label-${n.code}`}
-              x={tx}
-              y={ty}
-              textAnchor={n.x < CX ? "end" : "start"}
-              fill="#5f6f7f"
-              fillOpacity={0.72}
-              fontSize={6.2}
-              fontFamily="var(--font-jakarta), ui-sans-serif, system-ui, sans-serif"
-              letterSpacing="0.06em"
-              className="tf-label-fade"
-            >
-              {n.label.length > 22 ? `${n.label.slice(0, 20)}…` : n.label}
-            </text>
-          );
-        })}
+        {/* Main expressive ribbon */}
+        <path
+          id="tf-landscape-flow"
+          d="M20 105 C110 55, 190 145, 265 128 C340 110, 390 70, 470 95"
+          stroke="url(#tfLandscapeRibbon)"
+          strokeWidth={compact ? 2.4 : 3.2}
+          strokeLinecap="round"
+        />
 
-        {/* Slow flow dots on first strong path segments */}
-        {!reduceMotion &&
-          flowTargets.map((n, i) => (
-            <circle
-              key={`flow-${n.code}`}
-              r={i === 0 ? 2.8 : 2.2}
-              fill={i === 0 ? "#ffb81c" : "#007dff"}
-              className="tf-flow-dot"
-            >
-              <animateMotion
-                dur={`${14 + i * 4}s`}
-                begin={`${i * 1.5}s`}
-                repeatCount="indefinite"
-                path={curvedPath(n.x, n.y, CX, CY, 0.16)}
-              />
-            </circle>
-          ))}
+        {/* Secondary paths — max 2, kept away from protected center */}
+        {!compact ? (
+          <>
+            <path
+              d="M40 300 C120 250, 180 320, 250 305"
+              stroke="#003d79"
+              strokeOpacity="0.12"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+            />
+            <path
+              d="M280 318 C340 300, 390 340, 455 320"
+              stroke="#007dff"
+              strokeOpacity="0.16"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+            />
+          </>
+        ) : null}
+
+        {ribbonMarkers.map((m) => (
+          <circle
+            key={m.code}
+            cx={m.x}
+            cy={m.y}
+            r={compact ? m.r * 0.75 : m.r}
+            fill="#007dff"
+            fillOpacity={0.28 + hash01(m.code) * 0.35}
+          />
+        ))}
+
+        {/* Controlled yellow accent on the ribbon */}
+        <circle cx="340" cy="108" r="4.5" fill="#ffb81c" fillOpacity="0.95" />
+        <circle
+          cx="340"
+          cy="108"
+          r="9"
+          stroke="#ffb81c"
+          strokeOpacity="0.28"
+          strokeWidth="1"
+        />
+
+        {!reduceMotion && !compact ? (
+          <circle r="2.8" fill="#ffb81c" className="tf-flow-dot">
+            <animateMotion dur="18s" repeatCount="indefinite">
+              <mpath href="#tf-landscape-flow" />
+            </animateMotion>
+          </circle>
+        ) : null}
       </svg>
+
+      {/* ZONE A — Area identity (protected, highest priority) */}
+      <div
+        className="absolute top-[26%] left-[22%] z-[3] w-[58%] max-w-[240px] sm:left-[26%] sm:w-[50%] sm:max-w-[250px]"
+        data-protected-zone="area-identity"
+      >
+        {/* Soft plate so flow/markers never fight the type */}
+        <div className="rounded-[22px] bg-[#e8eef5]/88 px-3 py-3 backdrop-blur-[2px] sm:px-4 sm:py-4">
+          <p className="text-[10px] font-semibold tracking-[0.22em] text-[#4eb0e5] uppercase">
+            Area Network
+          </p>
+          <p className="mt-1 font-display text-[4rem] leading-none font-semibold tracking-tight text-[#003d79] sm:text-[4.75rem]">
+            {branchCount}
+          </p>
+          <p className="mt-1 text-sm font-semibold tracking-[0.18em] text-[#007dff] uppercase">
+            Branches
+          </p>
+          <p className="mt-3 text-sm font-semibold text-[#1c2b3a]">
+            Area Surabaya Pemuda
+          </p>
+          <p className="mt-1 text-[11px] leading-relaxed text-[#5f6f7f]">
+            Connected in one Transaction &amp; Funding ecosystem
+          </p>
+        </div>
+      </div>
+
+      {/* ZONE C — Branch name clusters in safe slots only */}
+      {highlighted.map((b, i) => {
+        const slot = slots[i];
+        if (!slot) return null;
+        return (
+          <div
+            key={`${slot.id}-${batch}-${b.code}`}
+            className={`tf-label-fade pointer-events-none absolute z-[4] flex max-w-[9rem] items-center gap-1.5 sm:max-w-[10.5rem] ${
+              slot.desktopOnly ? "hidden sm:flex" : "flex"
+            }`}
+            style={{
+              top: slot.top,
+              left: slot.left,
+              right: slot.right,
+              justifyContent:
+                slot.align === "right" ? "flex-end" : "flex-start",
+              textAlign: slot.align,
+            }}
+          >
+            <span
+              className={`h-1.5 w-1.5 shrink-0 rounded-full bg-[#007dff] ${
+                !reduceMotion ? "tf-node-pulse" : ""
+              }`}
+            />
+            <span className="truncate text-[11px] font-semibold tracking-wide text-[#1c2b3a] sm:text-xs">
+              {b.label}
+            </span>
+          </div>
+        );
+      })}
     </div>
   );
 }

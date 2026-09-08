@@ -21,7 +21,24 @@ const caveat = Caveat({
 export const metadata: Metadata = {
   title: "Area Surabaya Pemuda — Transaction & Funding Tools",
   description:
-    "Portal tools dan inovasi Transaction & Funding Area Surabaya Pemuda.",
+    "Portal tools Transaction & Funding Area Surabaya Pemuda.",
+  applicationName: "Transaction & Funding Tools",
+  appleWebApp: {
+    capable: true,
+    title: "T&F Tools",
+    statusBarStyle: "default",
+  },
+  icons: {
+    icon: [{ url: "/icon", type: "image/png" }],
+    apple: [{ url: "/apple-icon", type: "image/png" }],
+  },
+};
+
+export const viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover" as const,
+  themeColor: "#003d79",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -30,7 +47,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="id"
       className={`${jakarta.variable} ${outfit.variable} ${caveat.variable} h-full antialiased`}
     >
-      <body className="flex min-h-screen flex-col font-sans text-[var(--foreground)]">
+      <body className="flex min-h-dvh flex-col overflow-x-clip font-sans text-[var(--foreground)] pb-[env(safe-area-inset-bottom)]">
         <div className="flex-1">{children}</div>
         <footer className="border-t border-[#e4e9ef] bg-white">
           <div className="mx-auto flex max-w-5xl flex-col items-start justify-between gap-3 px-5 py-4 sm:flex-row sm:items-center sm:px-8">

@@ -1,5 +1,12 @@
 import type { DailyReportRecord } from "@/lib/daily-report-api";
 import { BRANCH_INFO } from "@/lib/daily-report-branches";
+import {
+  formatWIBDate,
+  formatWIBDateShort,
+  formatWIBTime,
+  getWIBDate,
+  shiftWIBDate,
+} from "@/lib/wib";
 
 const IMAGE_EXT = /\.(jpe?g|png|webp|gif|heic|heif)$/i;
 
@@ -7,12 +14,9 @@ export function firstOfMonth(date: string) {
   return `${date.slice(0, 7)}-01`;
 }
 
+/** @deprecated Prefer getWIBDate() — kept as alias for existing imports. */
 export function todayISODate() {
-  const d = new Date();
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${y}-${m}-${day}`;
+  return getWIBDate();
 }
 
 export function isImageBukti(nameOrPath: string) {
@@ -26,67 +30,20 @@ export function branchLabel(kodeCabang: string) {
 }
 
 export function formatDateLongId(date: string) {
-  const [y, m, d] = date.split("-").map(Number);
-  const months = [
-    "Januari",
-    "Februari",
-    "Maret",
-    "April",
-    "Mei",
-    "Juni",
-    "Juli",
-    "Agustus",
-    "September",
-    "Oktober",
-    "November",
-    "Desember",
-  ];
-  if (!y || !m || !d) return date;
-  return `${d} ${months[m - 1]} ${y}`;
+  return formatWIBDate(date);
 }
 
 export function formatDateShortId(date: string) {
-  const [y, m, d] = date.split("-").map(Number);
-  const months = [
-    "Jan",
-    "Feb",
-    "Mar",
-    "Apr",
-    "Mei",
-    "Jun",
-    "Jul",
-    "Agu",
-    "Sep",
-    "Okt",
-    "Nov",
-    "Des",
-  ];
-  if (!y || !m || !d) return date;
-  return `${d} ${months[m - 1]} ${y}`;
+  return formatWIBDateShort(date);
 }
 
-/** Shift an ISO date (YYYY-MM-DD) by whole days in local calendar terms. */
+/** Shift an ISO date (YYYY-MM-DD) by whole days. */
 export function shiftISODate(date: string, deltaDays: number) {
-  const [y, m, d] = date.split("-").map(Number);
-  if (!y || !m || !d) return date;
-  const next = new Date(y, m - 1, d + deltaDays);
-  const yy = next.getFullYear();
-  const mm = String(next.getMonth() + 1).padStart(2, "0");
-  const dd = String(next.getDate()).padStart(2, "0");
-  return `${yy}-${mm}-${dd}`;
+  return shiftWIBDate(date, deltaDays);
 }
 
 export function formatTimeWib(iso: string) {
-  try {
-    return new Intl.DateTimeFormat("id-ID", {
-      hour: "2-digit",
-      minute: "2-digit",
-      hour12: false,
-      timeZone: "Asia/Jakarta",
-    }).format(new Date(iso));
-  } catch {
-    return "";
-  }
+  return formatWIBTime(iso);
 }
 
 export type DokumentasiBranchSummary = {

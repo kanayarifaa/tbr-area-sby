@@ -22,6 +22,7 @@ import {
   type DailyReportPebisnis,
   type DailyReportTabungan,
 } from "@/lib/daily-report";
+import { getWIBDate } from "@/lib/wib";
 
 export type ExcelRow = Record<string, string | number>;
 
@@ -217,7 +218,7 @@ export function downloadCombinedDailyReportExcel() {
     throw new Error("Belum ada data report untuk Excel gabungan.");
   }
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = getWIBDate();
   XLSX.writeFile(book, `daily-report-SEMUA-${today}.xlsx`);
 }
 
@@ -911,7 +912,7 @@ function exportFilenameTag(
   }
   if (tanggalDari) return `${prefix}-dari-${tanggalDari}.xlsx`;
   if (tanggalSampai) return `${prefix}-sampai-${tanggalSampai}.xlsx`;
-  const today = new Date().toISOString().slice(0, 10);
+  const today = getWIBDate();
   return `${prefix}-semua-tanggal-${today}.xlsx`;
 }
 

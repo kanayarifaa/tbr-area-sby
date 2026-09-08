@@ -85,7 +85,7 @@ export function PosisiCabangPanel({
     : null;
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-5 pb-12 pt-8 sm:px-8">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 pb-12 pt-8 sm:px-8">
       {fromSubmissionSuccess ? (
         <PostSubmissionMiniNav active="position" />
       ) : null}

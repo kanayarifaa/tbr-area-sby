@@ -38,11 +38,13 @@ export function fitBranchName(
 
   const longest = Math.max(...lines.map((l) => l.length), 1);
   let fontSize = 64;
-  if (longest > 18 || lines.length >= 3) fontSize = 42;
-  else if (longest > 14 || lines.length === 2) fontSize = 52;
-  else if (clean.length <= 8) fontSize = 72;
+  if (clean.length <= 8 && lines.length === 1) fontSize = 64;
+  else if (longest > 20 || lines.length >= 3) fontSize = 40;
+  else if (longest > 16 || lines.length === 2) fontSize = 46;
+  else if (longest > 12) fontSize = 54;
+  else fontSize = 64;
 
-  fontSize = Math.max(36, fontSize);
+  fontSize = Math.max(40, fontSize);
   return { lines: lines.slice(0, maxLines), fontSize };
 }
 
@@ -71,7 +73,7 @@ function fitBranchNameAggressive(
     lines[lines.length - 1] = `${lines[lines.length - 1]} ${last}`;
   }
   const longest = Math.max(...lines.map((l) => l.length), 1);
-  const fontSize = Math.max(36, longest > 20 ? 38 : longest > 16 ? 44 : 50);
+  const fontSize = Math.max(40, longest > 20 ? 40 : longest > 16 ? 46 : 50);
   return { lines, fontSize };
 }
 
@@ -111,7 +113,7 @@ export function validatePosterLayout(opts: {
   if (opts.branchLines.length > opts.spec.maxBranchLines) {
     errors.push("branch-lines-overflow");
   }
-  if (opts.branchFontSize < 36) errors.push("font-too-small");
+  if (opts.branchFontSize < 40) errors.push("font-too-small");
 
   for (const line of opts.branchLines) {
     if (line.length > opts.spec.maxBranchCharsPerLine + 6) {

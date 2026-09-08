@@ -11,6 +11,8 @@ import { CANVAS } from "@/lib/poster-campaign/types";
 const W = CANVAS.width;
 const H = CANVAS.height;
 const S = CANVAS.safe;
+const HEADER_GAP = 32; // breathing space before photography
+const FOOTER_MIN = 64;
 
 const FALLBACK =
   "https://images.unsplash.com/photo-1556740749-887f6717d7e4?auto=format&fit=crop&w=900&h=1100&q=80";
@@ -36,7 +38,7 @@ function Photo({
 }) {
   return (
     <div
-      className={`relative overflow-hidden bg-[#d9e2f0] shadow-[0_8px_20px_rgba(0,20,50,0.18)] ${className || ""}`}
+      className={`relative min-h-0 overflow-hidden bg-[#d9e2f0] shadow-[0_8px_20px_rgba(0,20,50,0.18)] ${className || ""}`}
       style={{ borderRadius: rounded }}
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -85,6 +87,7 @@ function Shell({
         fontFamily: "var(--font-jakarta), ui-sans-serif, system-ui, sans-serif",
       }}
     >
+      {/* Decorative only — never essential content */}
       <div
         aria-hidden
         className="pointer-events-none absolute -right-28 -top-24 h-[280px] w-[280px] rounded-[46%_54%_50%_50%]"
@@ -95,10 +98,10 @@ function Shell({
         className="pointer-events-none absolute -bottom-32 -left-28 h-[260px] w-[260px] rounded-[54%_46%_48%_52%]"
         style={{ background: p.accent2, opacity: 0.12 }}
       />
-      <div className="relative z-10 h-full w-full">{children}</div>
+      <div className="relative z-10 flex h-full w-full flex-col">{children}</div>
       {design.pageLabel ? (
         <span
-          className="absolute right-[72px] bottom-[40px] z-20 text-[18px] font-semibold tracking-wide opacity-70"
+          className="pointer-events-none absolute right-[72px] bottom-[28px] z-20 text-[16px] font-semibold tracking-wide opacity-65"
           style={{ color: p.ink }}
         >
           {design.pageLabel}
@@ -108,17 +111,26 @@ function Shell({
   );
 }
 
-function HeaderBlock({
+/** Auto-height header — branch name never clipped */
+function PosterHeader({
   design,
   dateLabel,
-  compact = false,
+  showArea = false,
 }: {
   design: ResolvedPosterDesign;
   dateLabel: string;
-  compact?: boolean;
+  showArea?: boolean;
 }) {
   return (
-    <div>
+    <header
+      className="shrink-0"
+      style={{
+        paddingLeft: S,
+        paddingRight: S,
+        paddingTop: S,
+        paddingBottom: HEADER_GAP,
+      }}
+    >
       <span
         className="inline-block rounded-full px-4 py-2 text-[15px] font-extrabold tracking-[0.16em]"
         style={{ background: design.palette.accent, color: design.palette.bg }}
@@ -126,31 +138,80 @@ function HeaderBlock({
         {design.modeLabel}
       </span>
       <p
-        className="mt-3 font-display font-semibold leading-[1.05]"
-        style={{ fontSize: compact ? 34 : 42 }}
+        className="mt-3 font-display font-semibold"
+        style={{ fontSize: 40, lineHeight: 1.05 }}
       >
         {design.title}
       </p>
       <p
-        className="mt-2 font-medium leading-snug"
-        style={{ fontSize: compact ? 18 : 22, color: design.palette.muted }}
+        className="mt-2 font-medium"
+        style={{
+          fontSize: 22,
+          lineHeight: 1.25,
+          color: design.palette.muted,
+        }}
       >
         {dateLabel}
       </p>
-      <div className="mt-3">
+      <div className="mt-3" style={{ maxWidth: "100%" }}>
         {design.branchLines.map((line) => (
           <p
             key={line}
-            className="font-display font-semibold leading-[1.05] tracking-[-0.02em]"
-            style={{ fontSize: design.branchFontSize }}
+            className="font-display font-semibold tracking-[-0.02em]"
+            style={{
+              fontSize: design.branchFontSize,
+              lineHeight: 1.0,
+              maxWidth: "100%",
+            }}
           >
             {line}
           </p>
         ))}
       </div>
-      <p className="mt-2 text-[17px] font-semibold tracking-[0.06em] uppercase opacity-80">
-        {design.areaLabel}
-      </p>
+      {showArea ? (
+        <p className="mt-2 text-[17px] font-semibold tracking-[0.06em] uppercase opacity-80">
+          {design.areaLabel}
+        </p>
+      ) : null}
+    </header>
+  );
+}
+
+function PosterFooter({
+  design,
+  children,
+}: {
+  design: ResolvedPosterDesign;
+  children?: ReactNode;
+}) {
+  return (
+    <footer
+      className="flex shrink-0 items-center"
+      style={{
+        minHeight: FOOTER_MIN,
+        paddingLeft: S,
+        paddingRight: S,
+        paddingBottom: S,
+        paddingTop: 16,
+      }}
+    >
+      {children ?? (
+        <p className="text-[18px] font-semibold tracking-[0.04em] uppercase opacity-80">
+          {design.areaLabel}
+        </p>
+      )}
+    </footer>
+  );
+}
+
+/** Photo region fills remaining canvas after header + footer */
+function PhotoArea({ children }: { children: ReactNode }) {
+  return (
+    <div
+      className="flex min-h-0 flex-1 flex-col"
+      style={{ paddingLeft: S, paddingRight: S }}
+    >
+      {children}
     </div>
   );
 }
@@ -165,29 +226,17 @@ function SoloHero({ design, content, onPhotoFail }: LP) {
   const hero = design.shots[0];
   return (
     <Shell design={design}>
-      {hero && (
-        <Photo
-          shot={hero}
-          rounded="0"
-          className="absolute top-0 left-0 h-[72%] w-full"
-          objectPosition="center 28%"
-          onFail={onPhotoFail}
-        />
-      )}
-      <div
-        className="absolute inset-x-0"
-        style={{
-          top: "52%",
-          bottom: 0,
-          background: `linear-gradient(180deg, transparent 0%, ${design.palette.bg} 32%)`,
-        }}
-      />
-      <div
-        className="absolute inset-x-0 overflow-hidden"
-        style={{ top: "58%", paddingLeft: S, paddingRight: S }}
-      >
-        <HeaderBlock design={design} dateLabel={content.dateLabel} />
-      </div>
+      <PosterHeader design={design} dateLabel={content.dateLabel} />
+      <PhotoArea>
+        {hero && (
+          <Photo
+            shot={hero}
+            className="h-full w-full flex-1"
+            onFail={onPhotoFail}
+          />
+        )}
+      </PhotoArea>
+      <PosterFooter design={design} />
     </Shell>
   );
 }
@@ -196,82 +245,52 @@ function SplitPair({ design, content, onPhotoFail }: LP) {
   const [a, b] = design.shots;
   return (
     <Shell design={design}>
-      <div
-        className="grid grid-cols-2 gap-3"
-        style={{
-          height: H * 0.52,
-          paddingLeft: S,
-          paddingRight: S,
-          paddingTop: S,
-        }}
-      >
-        {a && (
-          <Photo shot={a} className="h-full min-h-0 w-full" onFail={onPhotoFail} />
-        )}
-        {b && (
-          <Photo shot={b} className="h-full min-h-0 w-full" onFail={onPhotoFail} />
-        )}
-      </div>
-      <div
-        className="overflow-hidden"
-        style={{
-          height: H * 0.48 - S,
-          paddingLeft: S,
-          paddingRight: S,
-          paddingTop: 28,
-        }}
-      >
-        <HeaderBlock design={design} dateLabel={content.dateLabel} />
-      </div>
+      <PosterHeader design={design} dateLabel={content.dateLabel} />
+      <PhotoArea>
+        <div className="grid h-full min-h-0 grid-cols-2 gap-3">
+          {a && (
+            <Photo shot={a} className="h-full w-full" onFail={onPhotoFail} />
+          )}
+          {b && (
+            <Photo shot={b} className="h-full w-full" onFail={onPhotoFail} />
+          )}
+        </div>
+      </PhotoArea>
+      <PosterFooter design={design} />
     </Shell>
   );
 }
 
 function HeroSupport({ design, content, onPhotoFail }: LP) {
   const [hero, a, b] = design.shots;
+  const hasSupport = Boolean(a || b);
   return (
     <Shell design={design}>
-      {hero && (
-        <Photo
-          shot={hero}
-          rounded="0"
-          className="absolute top-0 left-0 h-[62%] w-full"
-          objectPosition="center 30%"
-          onFail={onPhotoFail}
-        />
-      )}
-      <div
-        className="absolute inset-x-0"
-        style={{
-          top: "42%",
-          bottom: 0,
-          background: `linear-gradient(180deg, transparent 0%, ${design.palette.bg} 28%)`,
-        }}
-      />
-      <div
-        className="absolute inset-x-0 overflow-hidden"
-        style={{ top: "48%", bottom: 0, paddingLeft: S, paddingRight: S }}
-      >
-        <HeaderBlock design={design} dateLabel={content.dateLabel} compact />
-        {(a || b) && (
-          <div className="mt-4 flex gap-3">
-            {a && (
-              <Photo
-                shot={a}
-                className="h-[150px] w-[150px] shrink-0"
-                onFail={onPhotoFail}
-              />
-            )}
-            {b && (
-              <Photo
-                shot={b}
-                className="h-[150px] w-[150px] shrink-0"
-                onFail={onPhotoFail}
-              />
-            )}
-          </div>
-        )}
-      </div>
+      <PosterHeader design={design} dateLabel={content.dateLabel} />
+      <PhotoArea>
+        <div
+          className="flex h-full min-h-0 flex-col gap-3"
+        >
+          {hero && (
+            <Photo
+              shot={hero}
+              className={`w-full ${hasSupport ? "min-h-0 flex-[1.6]" : "h-full flex-1"}`}
+              onFail={onPhotoFail}
+            />
+          )}
+          {hasSupport && (
+            <div className="flex min-h-0 flex-1 gap-3">
+              {a && (
+                <Photo shot={a} className="h-full min-w-0 flex-1" onFail={onPhotoFail} />
+              )}
+              {b && (
+                <Photo shot={b} className="h-full min-w-0 flex-1" onFail={onPhotoFail} />
+              )}
+            </div>
+          )}
+        </div>
+      </PhotoArea>
+      <PosterFooter design={design} />
     </Shell>
   );
 }
@@ -280,61 +299,37 @@ function EditorialCollage({ design, content, onPhotoFail }: LP) {
   const shots = design.shots.slice(0, 4);
   return (
     <Shell design={design}>
-      <div
-        className="overflow-hidden"
-        style={{
-          height: H * 0.2,
-          paddingLeft: S,
-          paddingRight: S,
-          paddingTop: S - 8,
-        }}
-      >
-        <HeaderBlock design={design} dateLabel={content.dateLabel} compact />
-      </div>
-      <div
-        className="grid grid-cols-2 gap-3"
-        style={{
-          height: H * 0.62,
-          paddingLeft: S,
-          paddingRight: S,
-          gridTemplateRows: shots.length >= 4 ? "1fr 1fr 180px" : "1.25fr 1fr",
-        }}
-      >
-        {shots[0] && (
-          <Photo
-            shot={shots[0]}
-            className="row-span-2 h-full min-h-0 w-full"
-            onFail={onPhotoFail}
-          />
-        )}
-        {shots[1] && (
-          <Photo
-            shot={shots[1]}
-            className="h-full min-h-0 w-full"
-            onFail={onPhotoFail}
-          />
-        )}
-        {shots[2] && (
-          <Photo
-            shot={shots[2]}
-            className="h-full min-h-0 w-full"
-            onFail={onPhotoFail}
-          />
-        )}
-        {shots[3] && (
-          <Photo
-            shot={shots[3]}
-            className="col-span-2 h-full min-h-0 w-full"
-            onFail={onPhotoFail}
-          />
-        )}
-      </div>
-      <div
-        className="flex items-center"
-        style={{ height: H * 0.18, paddingLeft: S, paddingRight: S }}
-      >
-        <p className="text-[20px] font-semibold opacity-80">{design.areaLabel}</p>
-      </div>
+      <PosterHeader design={design} dateLabel={content.dateLabel} />
+      <PhotoArea>
+        <div
+          className="grid h-full min-h-0 grid-cols-2 gap-3"
+          style={{
+            gridTemplateRows: shots.length >= 4 ? "1.2fr 1fr 0.85fr" : "1.35fr 1fr",
+          }}
+        >
+          {shots[0] && (
+            <Photo
+              shot={shots[0]}
+              className="row-span-2 h-full w-full"
+              onFail={onPhotoFail}
+            />
+          )}
+          {shots[1] && (
+            <Photo shot={shots[1]} className="h-full w-full" onFail={onPhotoFail} />
+          )}
+          {shots[2] && (
+            <Photo shot={shots[2]} className="h-full w-full" onFail={onPhotoFail} />
+          )}
+          {shots[3] && (
+            <Photo
+              shot={shots[3]}
+              className="col-span-2 h-full w-full"
+              onFail={onPhotoFail}
+            />
+          )}
+        </div>
+      </PhotoArea>
+      <PosterFooter design={design} />
     </Shell>
   );
 }
@@ -345,173 +340,107 @@ function ScrapbookGrid({ design, content, onPhotoFail }: LP) {
   const cols = n <= 4 ? 2 : 3;
   return (
     <Shell design={design}>
-      <div
-        className="overflow-hidden"
-        style={{
-          height: H * 0.22,
-          paddingLeft: S,
-          paddingRight: S,
-          paddingTop: S - 8,
-        }}
-      >
-        <HeaderBlock design={design} dateLabel={content.dateLabel} compact />
-      </div>
-      <div
-        className="grid gap-3"
-        style={{
-          height: H * 0.6,
-          paddingLeft: S,
-          paddingRight: S,
-          gridTemplateColumns: `repeat(${cols}, 1fr)`,
-          gridAutoRows: "1fr",
-        }}
-      >
-        {shots.map((s, i) => (
-          <Photo
-            key={`${s.url}-${i}`}
-            shot={s}
-            className="h-full min-h-0 w-full"
-            onFail={onPhotoFail}
-          />
-        ))}
-      </div>
-      <div
-        className="flex items-end"
-        style={{
-          height: H * 0.18,
-          paddingLeft: S,
-          paddingRight: S,
-          paddingBottom: S,
-        }}
-      >
+      <PosterHeader design={design} dateLabel={content.dateLabel} />
+      <PhotoArea>
+        <div
+          className="grid h-full min-h-0 gap-3"
+          style={{
+            gridTemplateColumns: `repeat(${cols}, 1fr)`,
+            gridAutoRows: "1fr",
+          }}
+        >
+          {shots.map((s, i) => (
+            <Photo
+              key={`${s.url}-${i}`}
+              shot={s}
+              className="h-full w-full"
+              onFail={onPhotoFail}
+            />
+          ))}
+        </div>
+      </PhotoArea>
+      <PosterFooter design={design}>
         <p className="font-hand text-[26px]" style={{ color: design.palette.accent }}>
           Merchant Activity
         </p>
-      </div>
+      </PosterFooter>
     </Shell>
   );
 }
 
-/** 6–9 photos: 1 dominant + tile wall */
 function PhotoWall({ design, content, onPhotoFail }: LP) {
   const [hero, ...rest] = design.shots.slice(0, 9);
   const tiles = rest.slice(0, 8);
   return (
     <Shell design={design}>
-      <div
-        className="overflow-hidden"
-        style={{
-          height: H * 0.18,
-          paddingLeft: S,
-          paddingRight: S,
-          paddingTop: S - 10,
-        }}
-      >
-        <HeaderBlock design={design} dateLabel={content.dateLabel} compact />
-      </div>
-      <div
-        style={{
-          height: H * 0.68,
-          paddingLeft: S,
-          paddingRight: S,
-          display: "grid",
-          gridTemplateColumns: "1.35fr 1fr",
-          gap: 12,
-        }}
-      >
-        {hero && (
-          <Photo
-            shot={hero}
-            className="h-full min-h-0 w-full"
-            onFail={onPhotoFail}
-          />
-        )}
+      <PosterHeader design={design} dateLabel={content.dateLabel} />
+      <PhotoArea>
         <div
-          className="grid gap-2"
-          style={{
-            gridTemplateColumns: tiles.length > 4 ? "1fr 1fr" : "1fr 1fr",
-            gridAutoRows: "1fr",
-          }}
+          className="grid h-full min-h-0 gap-3"
+          style={{ gridTemplateColumns: "1.35fr 1fr" }}
         >
-          {tiles.map((s, i) => (
-            <Photo
-              key={`${s.url}-${i}`}
-              shot={s}
-              className="h-full min-h-0 w-full"
-              rounded="16px"
-              onFail={onPhotoFail}
-            />
-          ))}
+          {hero && (
+            <Photo shot={hero} className="h-full w-full" onFail={onPhotoFail} />
+          )}
+          <div
+            className="grid h-full min-h-0 gap-2"
+            style={{
+              gridTemplateColumns: "1fr 1fr",
+              gridAutoRows: "1fr",
+            }}
+          >
+            {tiles.map((s, i) => (
+              <Photo
+                key={`${s.url}-${i}`}
+                shot={s}
+                className="h-full w-full"
+                rounded="16px"
+                onFail={onPhotoFail}
+              />
+            ))}
+          </div>
         </div>
-      </div>
-      <div
-        className="flex items-center"
-        style={{ height: H * 0.14, paddingLeft: S }}
-      >
-        <p className="text-[18px] font-semibold opacity-80">{design.areaLabel}</p>
-      </div>
+      </PhotoArea>
+      <PosterFooter design={design} />
     </Shell>
   );
 }
 
-/** 8–12 photos: contact-sheet with one dominant */
 function DenseRecap({ design, content, onPhotoFail }: LP) {
   const shots = design.shots.slice(0, 12);
   const [hero, ...rest] = shots;
   return (
     <Shell design={design}>
-      <div
-        className="overflow-hidden"
-        style={{
-          height: H * 0.16,
-          paddingLeft: S,
-          paddingRight: S,
-          paddingTop: S - 12,
-        }}
-      >
-        <HeaderBlock design={design} dateLabel={content.dateLabel} compact />
-      </div>
-      <div
-        style={{
-          height: H * 0.7,
-          paddingLeft: S,
-          paddingRight: S,
-          display: "flex",
-          flexDirection: "column",
-          gap: 10,
-        }}
-      >
-        {hero && (
-          <Photo
-            shot={hero}
-            className="h-[280px] w-full shrink-0"
-            onFail={onPhotoFail}
-          />
-        )}
-        <div
-          className="grid min-h-0 flex-1 gap-2"
-          style={{
-            gridTemplateColumns: "repeat(4, 1fr)",
-            gridAutoRows: "1fr",
-          }}
-        >
-          {rest.map((s, i) => (
+      <PosterHeader design={design} dateLabel={content.dateLabel} />
+      <PhotoArea>
+        <div className="flex h-full min-h-0 flex-col gap-2.5">
+          {hero && (
             <Photo
-              key={`${s.url}-${i}`}
-              shot={s}
-              className="h-full min-h-0 w-full"
-              rounded="14px"
+              shot={hero}
+              className="min-h-0 w-full flex-[1.15]"
               onFail={onPhotoFail}
             />
-          ))}
+          )}
+          <div
+            className="grid min-h-0 flex-1 gap-2"
+            style={{
+              gridTemplateColumns: "repeat(4, 1fr)",
+              gridAutoRows: "1fr",
+            }}
+          >
+            {rest.map((s, i) => (
+              <Photo
+                key={`${s.url}-${i}`}
+                shot={s}
+                className="h-full w-full"
+                rounded="14px"
+                onFail={onPhotoFail}
+              />
+            ))}
+          </div>
         </div>
-      </div>
-      <div
-        className="flex items-center"
-        style={{ height: H * 0.14, paddingLeft: S }}
-      >
-        <p className="text-[18px] font-semibold opacity-75">{content.dateLabel}</p>
-      </div>
+      </PhotoArea>
+      <PosterFooter design={design} />
     </Shell>
   );
 }
@@ -521,73 +450,43 @@ function ClosingHighlight({ design, content, onPhotoFail }: LP) {
   const [a, b, c, d, e] = shots;
   return (
     <Shell design={design}>
-      <div
-        className="overflow-hidden"
-        style={{
-          height: H * 0.28,
-          paddingLeft: S,
-          paddingRight: S,
-          paddingTop: S - 8,
-        }}
-      >
-        <HeaderBlock design={design} dateLabel={content.dateLabel} />
-      </div>
-      <div
-        className="grid gap-3"
-        style={{
-          height: H * 0.56,
-          paddingLeft: S,
-          paddingRight: S,
-          gridTemplateColumns: "1.2fr 1fr",
-          gridTemplateRows: "1.1fr 1fr",
-        }}
-      >
-        {a && (
-          <Photo
-            shot={a}
-            className="row-span-2 h-full min-h-0 w-full"
-            onFail={onPhotoFail}
-          />
-        )}
-        {b && (
-          <Photo shot={b} className="h-full min-h-0 w-full" onFail={onPhotoFail} />
-        )}
-        <div className="grid grid-cols-2 gap-3 min-h-0">
-          {c && (
+      <PosterHeader design={design} dateLabel={content.dateLabel} />
+      <PhotoArea>
+        <div
+          className="grid h-full min-h-0 gap-3"
+          style={{
+            gridTemplateColumns: "1.2fr 1fr",
+            gridTemplateRows: "1.1fr 1fr",
+          }}
+        >
+          {a && (
             <Photo
-              shot={c}
-              className="h-full min-h-0 w-full"
+              shot={a}
+              className="row-span-2 h-full w-full"
               onFail={onPhotoFail}
             />
           )}
-          {d && (
-            <Photo
-              shot={d}
-              className="h-full min-h-0 w-full"
-              onFail={onPhotoFail}
-            />
+          {b && (
+            <Photo shot={b} className="h-full w-full" onFail={onPhotoFail} />
           )}
-          {!d && e && (
-            <Photo
-              shot={e}
-              className="h-full min-h-0 w-full"
-              onFail={onPhotoFail}
-            />
-          )}
+          <div className="grid min-h-0 grid-cols-2 gap-3">
+            {c && (
+              <Photo shot={c} className="h-full w-full" onFail={onPhotoFail} />
+            )}
+            {d && (
+              <Photo shot={d} className="h-full w-full" onFail={onPhotoFail} />
+            )}
+            {!d && e && (
+              <Photo shot={e} className="h-full w-full" onFail={onPhotoFail} />
+            )}
+          </div>
         </div>
-      </div>
-      <div
-        className="flex items-end"
-        style={{
-          height: H * 0.16,
-          paddingLeft: S,
-          paddingBottom: S,
-        }}
-      >
-        <p className="font-hand text-[28px]" style={{ color: design.palette.accent }}>
+      </PhotoArea>
+      <PosterFooter design={design}>
+        <p className="font-hand text-[26px]" style={{ color: design.palette.accent }}>
           Merchant Activity
         </p>
-      </div>
+      </PosterFooter>
     </Shell>
   );
 }

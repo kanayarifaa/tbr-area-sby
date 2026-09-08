@@ -26,3 +26,107 @@ body {
   color: var(--foreground);
   font-family: var(--font-sans);
 }
+
+@keyframes home-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.home-reveal {
+  animation: home-reveal 0.45s ease-out both;
+}
+
+@keyframes activity-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.activity-marquee-track {
+  animation: activity-marquee 55s linear infinite;
+}
+
+@keyframes tf-float-a {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  50% {
+    transform: translate(6px, -8px);
+  }
+}
+
+@keyframes tf-float-b {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  50% {
+    transform: translate(-5px, 6px);
+  }
+}
+
+.tf-float-a {
+  animation: tf-float-a 16s ease-in-out infinite;
+}
+
+.tf-float-b {
+  animation: tf-float-b 20s ease-in-out infinite;
+}
+
+@keyframes tf-node-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.72;
+  }
+}
+
+.tf-node-pulse {
+  animation: tf-node-pulse 3.6s ease-in-out infinite;
+}
+
+@keyframes tf-label-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.tf-label-fade {
+  animation: tf-label-fade 0.55s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-reveal {
+    animation: none;
+  }
+
+  .activity-marquee-track {
+    animation: none;
+  }
+
+  .tf-float-a,
+  .tf-float-b,
+  .tf-node-pulse,
+  .tf-label-fade {
+    animation: none;
+  }
+
+  .tf-flow-dot {
+    display: none;
+  }
+}

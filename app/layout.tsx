@@ -19,9 +19,9 @@ const caveat = Caveat({
 });
 
 export const metadata: Metadata = {
-  title: "Area Surabaya Pemuda — Transaction & Funding",
+  title: "Area Surabaya Pemuda — Transaction & Funding Tools",
   description:
-    "Portal cabang: laporan harian, posisi Merchant, dan dokumentasi aktivitas.",
+    "Portal tools dan inovasi Transaction & Funding Area Surabaya Pemuda.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

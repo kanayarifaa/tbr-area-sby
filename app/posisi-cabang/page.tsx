@@ -2,15 +2,15 @@ import type { Metadata } from "next";
 import { PosisiCabangPanel } from "@/components/PosisiCabangPanel";
 
 export const metadata: Metadata = {
-  title: "Branch Position — Merchant Recap DTD + MTD",
-  description:
-    "Lihat rekap Merchant DTD dan MTD per cabang, sama dengan Excel admin.",
+  title: "Merchant Branch Position — Area Surabaya Pemuda",
+  description: "Posisi cabang berdasarkan aktivitas Merchant.",
 };
 
 type PageProps = {
   searchParams?: Promise<{
     kodeCabang?: string;
     tanggal?: string;
+    from?: string;
   }>;
 };
 
@@ -21,6 +21,7 @@ export default async function PosisiCabangPage({ searchParams }: PageProps) {
       <PosisiCabangPanel
         initialKodeCabang={params.kodeCabang?.trim() || ""}
         initialTanggal={params.tanggal?.trim() || ""}
+        fromSubmissionSuccess={params.from === "submission-success"}
       />
     </div>
   );

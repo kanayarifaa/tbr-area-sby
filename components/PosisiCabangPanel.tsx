@@ -9,6 +9,8 @@ import {
   MerchantSummaryTable,
   type MerchantSummaryRow,
 } from "@/components/MerchantSummaryTable";
+import { PostSubmissionMiniNav } from "@/components/SubmissionSuccessHub";
+import { SUBMISSION_SUCCESS_PATH } from "@/lib/daily-report-submission-session";
 
 type PosisiResponse = {
   tanggalDari: string;
@@ -23,11 +25,13 @@ type PosisiResponse = {
 type Props = {
   initialKodeCabang?: string;
   initialTanggal?: string;
+  fromSubmissionSuccess?: boolean;
 };
 
 export function PosisiCabangPanel({
   initialKodeCabang = "",
   initialTanggal = "",
+  fromSubmissionSuccess = false,
 }: Props) {
   const [tanggal, setTanggal] = useState(
     () => initialTanggal || todayISODate(),
@@ -82,18 +86,27 @@ export function PosisiCabangPanel({
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-5 pb-12 pt-8 sm:px-8">
+      {fromSubmissionSuccess ? (
+        <PostSubmissionMiniNav active="position" />
+      ) : null}
       <div>
         <Link
-          href="/daily-activity"
+          href={
+            fromSubmissionSuccess
+              ? SUBMISSION_SUCCESS_PATH
+              : "/activity/tools"
+          }
           className="text-xs font-semibold tracking-wide text-[#007dff] uppercase"
         >
-          ← Daily Report Activity
+          {fromSubmissionSuccess
+            ? "← Back to Report"
+            : "← Activity Tools"}
         </Link>
         <h1 className="mt-3 font-[family-name:var(--font-display)] text-3xl font-semibold tracking-tight text-[#003d79] sm:text-4xl">
-          Branch Position
+          Merchant Branch Position
         </h1>
         <p className="mt-2 text-sm text-[#5f6f7f]">
-          Lihat rekap posisi merchant cabang berdasarkan tanggal.
+          Posisi cabang berdasarkan aktivitas Merchant.
         </p>
         {focusedName ? (
           <p className="mt-2 rounded-2xl bg-[#eef7ff] px-4 py-3 text-sm text-[#003d79]">
@@ -158,7 +171,7 @@ export function PosisiCabangPanel({
           rows={data.rows}
           tanggalDari={data.tanggalDari}
           tanggalSampai={data.tanggalSampai}
-          title={`Branch Position Recap · ${formatDateLongId(data.tanggalSampai)}`}
+          title={`Merchant Branch Position · ${formatDateLongId(data.tanggalSampai)}`}
           highlightKodeCabang={kodeCabang || undefined}
         />
       )}

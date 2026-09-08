@@ -45,6 +45,50 @@ export function formatDateLongId(date: string) {
   return `${d} ${months[m - 1]} ${y}`;
 }
 
+export function formatDateShortId(date: string) {
+  const [y, m, d] = date.split("-").map(Number);
+  const months = [
+    "Jan",
+    "Feb",
+    "Mar",
+    "Apr",
+    "Mei",
+    "Jun",
+    "Jul",
+    "Agu",
+    "Sep",
+    "Okt",
+    "Nov",
+    "Des",
+  ];
+  if (!y || !m || !d) return date;
+  return `${d} ${months[m - 1]} ${y}`;
+}
+
+/** Shift an ISO date (YYYY-MM-DD) by whole days in local calendar terms. */
+export function shiftISODate(date: string, deltaDays: number) {
+  const [y, m, d] = date.split("-").map(Number);
+  if (!y || !m || !d) return date;
+  const next = new Date(y, m - 1, d + deltaDays);
+  const yy = next.getFullYear();
+  const mm = String(next.getMonth() + 1).padStart(2, "0");
+  const dd = String(next.getDate()).padStart(2, "0");
+  return `${yy}-${mm}-${dd}`;
+}
+
+export function formatTimeWib(iso: string) {
+  try {
+    return new Intl.DateTimeFormat("id-ID", {
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+      timeZone: "Asia/Jakarta",
+    }).format(new Date(iso));
+  } catch {
+    return "";
+  }
+}
+
 export type DokumentasiBranchSummary = {
   kodeCabang: string;
   name: string;

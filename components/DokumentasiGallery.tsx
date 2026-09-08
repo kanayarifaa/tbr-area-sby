@@ -10,6 +10,8 @@ import type {
 } from "@/lib/daily-report-view";
 import { todayISODate } from "@/lib/daily-report-view";
 import { MerchantActivityPosterGenerator } from "@/components/poster-campaign/MerchantActivityPosterGenerator";
+import { PostSubmissionMiniNav } from "@/components/SubmissionSuccessHub";
+import { SUBMISSION_SUCCESS_PATH } from "@/lib/daily-report-submission-session";
 import type { PosterShot } from "@/lib/poster-campaign/types";
 
 type ListResponse = {
@@ -26,6 +28,7 @@ type DetailResponse = {
 type Props = {
   initialKodeCabang?: string;
   initialTanggal?: string;
+  fromSubmissionSuccess?: boolean;
 };
 
 function toShots(stories: DokumentasiStoryItem[]): PosterShot[] {
@@ -41,6 +44,7 @@ function toShots(stories: DokumentasiStoryItem[]): PosterShot[] {
 export function DokumentasiGallery({
   initialKodeCabang = "",
   initialTanggal = "",
+  fromSubmissionSuccess = false,
 }: Props) {
   const [tanggal, setTanggal] = useState(
     () => initialTanggal || todayISODate(),
@@ -142,9 +146,12 @@ export function DokumentasiGallery({
       />
 
       <div className="relative mx-auto flex w-full max-w-6xl flex-col gap-6 px-5 pb-16 pt-6 sm:px-8">
+        {fromSubmissionSuccess ? (
+          <PostSubmissionMiniNav active="documentation" />
+        ) : null}
         <div className="flex items-center justify-between gap-4">
           <Link
-            href="/daily-activity"
+            href="/activity/tools"
             className="inline-flex items-center rounded-full bg-white px-3 py-2 shadow-[0_6px_20px_rgba(0,0,0,0.08)] ring-1 ring-[#e4e9ef]"
           >
             <Image
@@ -157,10 +164,16 @@ export function DokumentasiGallery({
             />
           </Link>
           <Link
-            href="/daily-activity"
+            href={
+              fromSubmissionSuccess
+                ? SUBMISSION_SUCCESS_PATH
+                : "/activity/tools"
+            }
             className="text-xs font-semibold tracking-wide text-[#007dff] uppercase"
           >
-            ← Daily Report Activity
+            {fromSubmissionSuccess
+              ? "← Back to Report"
+              : "← Activity Tools"}
           </Link>
         </div>
 
@@ -170,11 +183,10 @@ export function DokumentasiGallery({
               Area Surabaya Pemuda
             </p>
             <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight text-[#003d79] sm:text-4xl">
-              Documentation
+              Merchant Documentation
             </h1>
             <p className="mt-2 max-w-xl text-sm text-[#5f6f7f]">
-              Pilih cabang untuk membuat poster Merchant Activity dari foto
-              daily report.
+              Dokumentasi aktivitas Merchant dari seluruh cabang.
             </p>
           </div>
           {!selected && (

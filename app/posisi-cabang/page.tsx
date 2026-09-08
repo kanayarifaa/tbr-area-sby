@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { PosisiCabangPanel } from "@/components/PosisiCabangPanel";
 
 export const metadata: Metadata = {
-  title: "Posisi Cabang — Rekap Merchant DTD + MTD",
+  title: "Branch Position — Merchant Recap DTD + MTD",
   description:
-    "Rekap Merchant DTD dan MTD per cabang, sama dengan Excel admin.",
+    "Lihat rekap Merchant DTD dan MTD per cabang, sama dengan Excel admin.",
 };
 
 export default function PosisiCabangPage() {

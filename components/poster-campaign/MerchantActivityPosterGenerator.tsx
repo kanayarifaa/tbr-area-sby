@@ -1,20 +1,32 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
-import { toPng } from "html-to-image";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   PosterCampaignCanvas,
   POSTER_HEIGHT,
   POSTER_WIDTH,
+  type PhotoEditorApi,
 } from "@/components/poster-campaign/PosterCampaignCanvas";
 import {
   nextVariationIndex,
   resolveCampaign,
 } from "@/lib/poster-campaign/select";
+import {
+  capturePosterPng,
+  preparePosterForExport,
+  triggerPngDownload,
+} from "@/lib/poster-campaign/export-poster";
+import {
+  clampPhotoCrop,
+  DEFAULT_PHOTO_CROP,
+  identityFromPhotoCropKey,
+  type PhotoCrop,
+} from "@/lib/poster-campaign/photo-crop";
 import type {
   ActivityMode,
   PosterContent,
   PosterShot,
+  ResolvedPosterDesign,
 } from "@/lib/poster-campaign/types";
 import { MAX_PHOTOS } from "@/lib/poster-campaign/types";
 import { formatDateLongId, todayISODate } from "@/lib/daily-report-view";
@@ -26,25 +38,79 @@ type Props = {
   initialMode?: ActivityMode;
 };
 
+type LibraryPhoto = {
+  id: string;
+  url: string;
+  time?: string;
+};
+
 function monthLabel(ym: string) {
   const d = new Date(`${ym}-01T12:00:00`);
   if (Number.isNaN(d.getTime())) return ym;
   return d.toLocaleDateString("id-ID", { month: "long", year: "numeric" });
 }
 
-async function waitForImages(node: HTMLElement) {
-  const images = Array.from(node.querySelectorAll("img"));
-  await Promise.all(
-    images.map(
-      (img) =>
-        new Promise<void>((resolve) => {
-          if (img.complete && img.naturalWidth > 0) return resolve();
-          img.onload = () => resolve();
-          img.onerror = () => resolve();
-        }),
-    ),
-  );
-  await new Promise((r) => setTimeout(r, 80));
+function libraryFromInput(shots: PosterShot[]): LibraryPhoto[] {
+  return shots
+    .filter((s) => Boolean(s.url))
+    .slice(0, MAX_PHOTOS)
+    .map((s, i) => ({
+      id: s.id || `import_${i}_${s.url.slice(-24)}`,
+      url: s.url,
+      time: s.time,
+    }));
+}
+
+function parsePhotoKey(key: string): {
+  slideIndex: number;
+  shotIndex: number;
+  identity: string;
+} | null {
+  const first = key.indexOf(":");
+  const second = key.indexOf(":", first + 1);
+  if (first < 0 || second < 0) return null;
+  const slideIndex = Number(key.slice(0, first));
+  const shotIndex = Number(key.slice(first + 1, second));
+  const identity = key.slice(second + 1);
+  if (!Number.isFinite(slideIndex) || !Number.isFinite(shotIndex) || !identity) {
+    return null;
+  }
+  return { slideIndex, shotIndex, identity };
+}
+
+function globalIndexFromKey(
+  slides: ResolvedPosterDesign[],
+  key: string,
+): number | null {
+  const parsed = parsePhotoKey(key);
+  if (!parsed) return null;
+  if (parsed.slideIndex < 0 || parsed.slideIndex >= slides.length) return null;
+  let offset = 0;
+  for (let i = 0; i < parsed.slideIndex; i++) {
+    offset += slides[i]!.shots.length;
+  }
+  return offset + parsed.shotIndex;
+}
+
+function cropForKey(
+  crops: Record<string, PhotoCrop>,
+  key: string,
+): PhotoCrop {
+  const identity = identityFromPhotoCropKey(key);
+  if (identity && crops[identity]) return crops[identity]!;
+  return crops[key] ?? DEFAULT_PHOTO_CROP;
+}
+
+function proxiedThumb(url: string) {
+  if (
+    !url ||
+    url.startsWith("/") ||
+    url.startsWith("data:") ||
+    url.startsWith("blob:")
+  ) {
+    return url;
+  }
+  return `/api/dokumentasi/image?url=${encodeURIComponent(url)}`;
 }
 
 export function MerchantActivityPosterGenerator({
@@ -53,7 +119,7 @@ export function MerchantActivityPosterGenerator({
   shots: inputShots,
   initialMode = "harian",
 }: Props) {
-  const captureRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const exportRefs = useRef<(HTMLDivElement | null)[]>([]);
   const [mode, setMode] = useState<ActivityMode>(initialMode);
   const [tanggal, setTanggal] = useState(todayISODate);
   const [tanggalDari, setTanggalDari] = useState(() => {
@@ -68,7 +134,32 @@ export function MerchantActivityPosterGenerator({
   const [slideIndex, setSlideIndex] = useState(0);
   const [downloading, setDownloading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [failedUrls, setFailedUrls] = useState<Set<string>>(new Set());
+  const [failedIds, setFailedIds] = useState<Set<string>>(new Set());
+  const [crops, setCrops] = useState<Record<string, PhotoCrop>>({});
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
+
+  const initialLibrary = useMemo(() => libraryFromInput(inputShots), []);
+  const [library, setLibrary] = useState<LibraryPhoto[]>(initialLibrary);
+  const [activeIds, setActiveIds] = useState<string[]>(() =>
+    initialLibrary.map((p) => p.id),
+  );
+
+  const inputSignature = useMemo(
+    () => inputShots.map((s) => `${s.id ?? ""}:${s.url}`).join("\0"),
+    [inputShots],
+  );
+
+  useEffect(() => {
+    const next = libraryFromInput(inputShots);
+    setLibrary(next);
+    setActiveIds(next.map((p) => p.id));
+    setFailedIds(new Set());
+    setCrops({});
+    setSelectedKey(null);
+    setSlideIndex(0);
+    setVariation(0);
+    setError(null);
+  }, [inputSignature]);
 
   const dateLabel = useMemo(() => {
     if (mode === "harian") return formatDateLongId(tanggal);
@@ -82,13 +173,28 @@ export function MerchantActivityPosterGenerator({
     return `${tanggalDari}_${tanggalSampai}`;
   }, [mode, tanggal, tanggalDari, tanggalSampai, bulan]);
 
-  const baseShots = useMemo(() => {
-    return inputShots
-      .filter((s) => s.url && !failedUrls.has(s.url))
-      .slice(0, MAX_PHOTOS);
-  }, [inputShots, failedUrls]);
+  const libraryById = useMemo(() => {
+    const map = new Map<string, LibraryPhoto>();
+    for (const photo of library) map.set(photo.id, photo);
+    return map;
+  }, [library]);
 
-  const cappedNotice = inputShots.length > MAX_PHOTOS;
+  const activePhotos = useMemo(() => {
+    const shots: PosterShot[] = [];
+    for (const id of activeIds) {
+      if (failedIds.has(id)) continue;
+      const photo = libraryById.get(id);
+      if (!photo?.url) continue;
+      shots.push({ id: photo.id, url: photo.url, time: photo.time });
+      if (shots.length >= MAX_PHOTOS) break;
+    }
+    return shots;
+  }, [activeIds, libraryById, failedIds]);
+
+  const availablePhotos = useMemo(() => {
+    const active = new Set(activeIds);
+    return library.filter((p) => !active.has(p.id) && !failedIds.has(p.id));
+  }, [library, activeIds, failedIds]);
 
   const content: PosterContent = useMemo(
     () => ({
@@ -97,9 +203,9 @@ export function MerchantActivityPosterGenerator({
       kodeCabang,
       seedKey,
       dateLabel,
-      shots: baseShots,
+      shots: activePhotos,
     }),
-    [mode, branchName, kodeCabang, seedKey, dateLabel, baseShots],
+    [mode, branchName, kodeCabang, seedKey, dateLabel, activePhotos],
   );
 
   const campaign = useMemo(
@@ -109,13 +215,119 @@ export function MerchantActivityPosterGenerator({
 
   const isCarousel = campaign.strategy.mode === "carousel";
   const slides = campaign.slides;
-  const activeSlide = slides[Math.min(slideIndex, slides.length - 1)]!;
+  const safeSlideIndex = Math.min(slideIndex, Math.max(0, slides.length - 1));
+  const activeSlide = slides[safeSlideIndex]!;
+
+  useEffect(() => {
+    if (slideIndex !== safeSlideIndex) setSlideIndex(safeSlideIndex);
+  }, [slideIndex, safeSlideIndex]);
+
+  const previewEditor: PhotoEditorApi = useMemo(() => {
+    return {
+      interactive: true,
+      crops,
+      selectedKey,
+      onSelect: setSelectedKey,
+      onCropChange: (key: string, crop: PhotoCrop) => {
+        const identity = identityFromPhotoCropKey(key);
+        const clamped = clampPhotoCrop(crop);
+        setCrops((prev) => {
+          const next = { ...prev, [key]: clamped };
+          if (identity) next[identity] = clamped;
+          return next;
+        });
+      },
+      getCrop: (key: string) => cropForKey(crops, key),
+    };
+  }, [crops, selectedKey]);
+
+  const exportEditor: PhotoEditorApi = useMemo(() => {
+    return {
+      interactive: false,
+      crops,
+      selectedKey: null,
+      onSelect: () => {},
+      onCropChange: () => {},
+      getCrop: (key: string) => cropForKey(crops, key),
+    };
+  }, [crops]);
+
+  const selectedCrop = selectedKey
+    ? cropForKey(crops, selectedKey)
+    : DEFAULT_PHOTO_CROP;
+
+  function updateSelectedCrop(next: PhotoCrop) {
+    if (!selectedKey) return;
+    const identity = identityFromPhotoCropKey(selectedKey);
+    const clamped = clampPhotoCrop(next);
+    setCrops((prev) => {
+      const updated = { ...prev, [selectedKey]: clamped };
+      if (identity) updated[identity] = clamped;
+      return updated;
+    });
+  }
+
+  function resetSelectedCrop() {
+    if (!selectedKey) return;
+    const identity = identityFromPhotoCropKey(selectedKey);
+    setCrops((prev) => {
+      const next = { ...prev };
+      delete next[selectedKey];
+      if (identity) delete next[identity];
+      return next;
+    });
+  }
+
+  function removeFromPosterById(id: string) {
+    if (activePhotos.length <= 1) {
+      setError("Minimal 1 foto diperlukan untuk membuat poster.");
+      return;
+    }
+    setActiveIds((prev) => prev.filter((x) => x !== id));
+    setSelectedKey(null);
+    setError(null);
+    setSlideIndex(0);
+  }
+
+  function removeFromPosterAtActiveIndex(index: number) {
+    const shot = activePhotos[index];
+    if (!shot?.id) return;
+    removeFromPosterById(shot.id);
+  }
+
+  function handleRemoveSelected() {
+    if (!selectedKey) return;
+    const identity = identityFromPhotoCropKey(selectedKey);
+    if (identity && libraryById.has(identity)) {
+      removeFromPosterById(identity);
+      return;
+    }
+    const idx = globalIndexFromKey(slides, selectedKey);
+    if (idx == null) {
+      setError("Foto tidak ditemukan.");
+      return;
+    }
+    removeFromPosterAtActiveIndex(idx);
+  }
+
+  function addToPoster(id: string) {
+    if (activePhotos.length >= MAX_PHOTOS) {
+      setError("Maksimal 50 foto untuk setiap aktivitas.");
+      return;
+    }
+    if (!libraryById.has(id)) return;
+    setActiveIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
+    setError(null);
+    setSlideIndex(0);
+  }
 
   function onPhotoFail(url: string) {
-    setFailedUrls((prev) => {
-      if (prev.has(url)) return prev;
+    const match = library.find((p) => p.url === url);
+    if (!match) return;
+    setFailedIds((prev) => {
+      if (prev.has(match.id)) return prev;
       const next = new Set(prev);
-      next.add(url);
+      next.add(match.id);
       return next;
     });
   }
@@ -125,35 +337,32 @@ export function MerchantActivityPosterGenerator({
     filename: string,
     bg: string,
   ) {
-    await waitForImages(node);
-    const dataUrl = await toPng(node, {
-      cacheBust: true,
-      pixelRatio: 1,
-      width: POSTER_WIDTH,
-      height: POSTER_HEIGHT,
-      canvasWidth: POSTER_WIDTH,
-      canvasHeight: POSTER_HEIGHT,
-      backgroundColor: bg,
-    });
-    const a = document.createElement("a");
-    a.download = filename;
-    a.href = dataUrl;
-    a.click();
+    const prep = await preparePosterForExport(node);
+    try {
+      const dataUrl = await capturePosterPng(node, {
+        width: POSTER_WIDTH,
+        height: POSTER_HEIGHT,
+        backgroundColor: bg,
+      });
+      triggerPngDownload(dataUrl, filename);
+    } finally {
+      prep.restored();
+    }
   }
 
   async function handleDownloadCurrent() {
-    const node = captureRefs.current[slideIndex];
+    const node = exportRefs.current[safeSlideIndex];
     if (!node || downloading) return;
     setDownloading(true);
     setError(null);
     try {
       await exportNode(
         node,
-        `merchant-activity-${mode}-${kodeCabang}-${seedKey}-s${slideIndex + 1}.png`,
+        `merchant-activity-${mode}-${kodeCabang}-${seedKey}-s${safeSlideIndex + 1}.png`,
         activeSlide.palette.bg,
       );
-    } catch {
-      setError("Gagal mengunduh poster.");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Gagal mengunduh poster. Silakan coba kembali.");
     } finally {
       setDownloading(false);
     }
@@ -165,39 +374,78 @@ export function MerchantActivityPosterGenerator({
     setError(null);
     try {
       for (let i = 0; i < slides.length; i++) {
-        const node = captureRefs.current[i];
+        const node = exportRefs.current[i];
         const slide = slides[i]!;
         if (!node) continue;
         setSlideIndex(i);
-        await new Promise((r) => setTimeout(r, 60));
+        await new Promise((r) => setTimeout(r, 40));
         await exportNode(
           node,
           `merchant-activity-${mode}-${kodeCabang}-${seedKey}-s${i + 1}-of-${slides.length}.png`,
           slide.palette.bg,
         );
-        await new Promise((r) => setTimeout(r, 200));
+        await new Promise((r) => setTimeout(r, 160));
       }
-    } catch {
-      setError("Gagal mengunduh carousel.");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Gagal mengunduh carousel. Silakan coba kembali.");
     } finally {
       setDownloading(false);
     }
   }
 
   const scale = 400 / POSTER_WIDTH;
-  const photoLabel = `${baseShots.length} photo${baseShots.length === 1 ? "" : "s"} selected`;
+  const atMaxActive = activePhotos.length >= MAX_PHOTOS;
 
-  if (baseShots.length === 0) {
+  if (library.length === 0) {
     return (
       <div className="mx-auto w-full max-w-[520px] rounded-2xl bg-white p-5 ring-1 ring-[#e4e9ef]">
         <p className="font-display text-lg font-semibold text-[#003d79]">
-          Tidak ada foto
+          No Photos
         </p>
         <p className="mt-2 text-sm text-[#5f6f7f]">
-          {inputShots.length === 0
-            ? "Upload minimal 1 foto untuk membuat poster."
-            : "Semua foto gagal dimuat. Coba lagi atau ganti foto."}
+          Belum ada foto dari daily report untuk cabang ini. Isi daily report
+          dulu, lalu buka dokumentasi lagi.
         </p>
+      </div>
+    );
+  }
+
+  if (activePhotos.length === 0) {
+    return (
+      <div className="mx-auto w-full max-w-[520px] rounded-2xl bg-white p-5 ring-1 ring-[#e4e9ef]">
+        <p className="font-display text-lg font-semibold text-[#003d79]">
+          No Photos on Poster
+        </p>
+        <p className="mt-2 text-sm text-[#5f6f7f]">
+          Tambahkan kembali foto dari Photo Library di bawah.
+        </p>
+        <div className="mt-4">
+          <p className="text-[11px] font-semibold tracking-wide text-[#5f6f7f] uppercase">
+            Photo Library
+          </p>
+          <p className="mt-1 text-xs text-[#7a8a99]">
+            Foto yang dihapus dari poster tetap tersimpan di sini dan dapat
+            ditambahkan kembali.
+          </p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {availablePhotos.map((photo) => (
+              <button
+                key={photo.id}
+                type="button"
+                onClick={() => addToPoster(photo.id)}
+                className="relative h-16 w-16 overflow-hidden rounded-xl ring-1 ring-[#d9e2f3]"
+                title="Add to Poster"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={proxiedThumb(photo.url)}
+                  alt=""
+                  className="h-full w-full object-cover"
+                />
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
     );
   }
@@ -206,50 +454,55 @@ export function MerchantActivityPosterGenerator({
     <div className="mx-auto w-full max-w-[520px]">
       <div className="mb-4 space-y-3">
         <div>
-          <p className="text-[11px] font-semibold tracking-[0.18em] text-[#4eb0e5] uppercase">
-            Campaign Generator
-          </p>
-          <p className="mt-1 font-display text-xl font-semibold text-[#003d79]">
+          <p className="font-display text-xl font-semibold text-[#003d79]">
             Merchant Activity
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-2">
-          {(
-            [
-              ["harian", "Harian"],
-              ["periode", "Periode"],
-              ["bulanan", "Bulanan"],
-            ] as const
-          ).map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => {
-                setMode(id);
-                setVariation(0);
-                setSlideIndex(0);
-              }}
-              className={`rounded-full px-4 py-2 text-xs font-semibold transition ${
-                mode === id
-                  ? "bg-[#003d79] text-white"
-                  : "bg-white text-[#5f6f7f] ring-1 ring-[#e4e9ef]"
-              }`}
-            >
-              {label}
-            </button>
-          ))}
+        <div>
+          <p className="text-xs font-semibold text-[#5f6f7f]">Activity Period</p>
+          <p className="mt-1 text-xs text-[#7a8a99]">
+            Pilih periode aktivitas yang ingin ditampilkan pada poster.
+          </p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {(
+              [
+                ["harian", "Harian"],
+                ["periode", "Periode"],
+                ["bulanan", "Bulanan"],
+              ] as const
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => {
+                  setMode(id);
+                  setVariation(0);
+                  setSlideIndex(0);
+                  setSelectedKey(null);
+                }}
+                className={`rounded-full px-4 py-2 text-xs font-semibold transition ${
+                  mode === id
+                    ? "bg-[#003d79] text-white"
+                    : "bg-white text-[#5f6f7f] ring-1 ring-[#e4e9ef]"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
         </div>
 
         {mode === "harian" && (
           <label className="block text-xs font-semibold text-[#5f6f7f]">
-            Tanggal
+            Date
             <input
               type="date"
               value={tanggal}
               onChange={(e) => {
                 setTanggal(e.target.value);
                 setVariation(0);
+                setSelectedKey(null);
               }}
               className="mt-1 w-full rounded-xl border border-[#d9e2f3] bg-white px-3 py-2 text-sm"
             />
@@ -259,25 +512,27 @@ export function MerchantActivityPosterGenerator({
         {mode === "periode" && (
           <div className="grid grid-cols-2 gap-2">
             <label className="block text-xs font-semibold text-[#5f6f7f]">
-              Mulai
+              Start
               <input
                 type="date"
                 value={tanggalDari}
                 onChange={(e) => {
                   setTanggalDari(e.target.value);
                   setVariation(0);
+                  setSelectedKey(null);
                 }}
                 className="mt-1 w-full rounded-xl border border-[#d9e2f3] bg-white px-3 py-2 text-sm"
               />
             </label>
             <label className="block text-xs font-semibold text-[#5f6f7f]">
-              Selesai
+              End
               <input
                 type="date"
                 value={tanggalSampai}
                 onChange={(e) => {
                   setTanggalSampai(e.target.value);
                   setVariation(0);
+                  setSelectedKey(null);
                 }}
                 className="mt-1 w-full rounded-xl border border-[#d9e2f3] bg-white px-3 py-2 text-sm"
               />
@@ -287,30 +542,100 @@ export function MerchantActivityPosterGenerator({
 
         {mode === "bulanan" && (
           <label className="block text-xs font-semibold text-[#5f6f7f]">
-            Bulan
+            Month
             <input
               type="month"
               value={bulan}
               onChange={(e) => {
                 setBulan(e.target.value);
                 setVariation(0);
+                setSelectedKey(null);
               }}
               className="mt-1 w-full rounded-xl border border-[#d9e2f3] bg-white px-3 py-2 text-sm"
             />
           </label>
         )}
 
-        <div className="rounded-2xl bg-white px-3 py-3 ring-1 ring-[#e4e9ef]">
-          <p className="text-sm font-semibold text-[#003d79]">{photoLabel}</p>
-          {isCarousel && (
-            <p className="mt-1 text-xs text-[#5f6f7f]">
-              This activity will be generated as an Instagram carousel (
-              {slides.length} slides).
+        <div className="space-y-3 rounded-2xl bg-white px-3 py-3 ring-1 ring-[#e4e9ef]">
+          <div>
+            <p className="text-sm font-semibold text-[#003d79]">
+              Photos in Poster · {activePhotos.length}
             </p>
+            <p className="mt-1 text-xs text-[#7a8a99]">
+              Desain akan menyesuaikan secara otomatis dengan jumlah foto aktif.
+            </p>
+            {isCarousel && (
+              <p className="mt-1 text-xs text-[#5f6f7f]">
+                Aktivitas ini dibuat sebagai carousel Instagram ({slides.length}{" "}
+                slide).
+              </p>
+            )}
+            <div className="mt-2 flex gap-2 overflow-x-auto pb-1">
+              {activePhotos.map((shot, i) => (
+                <div
+                  key={shot.id || `${shot.url}-${i}`}
+                  className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-[#e8eef5] ring-1 ring-[#d9e2f3]"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={proxiedThumb(shot.url)}
+                    alt=""
+                    className="h-full w-full object-cover"
+                  />
+                  <button
+                    type="button"
+                    aria-label="Remove from Poster"
+                    onClick={() =>
+                      shot.id
+                        ? removeFromPosterById(shot.id)
+                        : removeFromPosterAtActiveIndex(i)
+                    }
+                    className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-black/65 text-[11px] font-bold text-white hover:bg-black/80"
+                  >
+                    ×
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {availablePhotos.length > 0 && (
+            <div>
+              <p className="text-sm font-semibold text-[#003d79]">
+                Photo Library
+              </p>
+              <p className="mt-1 text-xs text-[#7a8a99]">
+                Foto yang dihapus dari poster tetap tersimpan di sini dan dapat
+                ditambahkan kembali.
+              </p>
+              <div className="mt-2 flex gap-2 overflow-x-auto pb-1">
+                {availablePhotos.map((photo) => (
+                  <button
+                    key={photo.id}
+                    type="button"
+                    disabled={atMaxActive}
+                    onClick={() => addToPoster(photo.id)}
+                    className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl ring-1 ring-[#d9e2f3] disabled:opacity-40"
+                    title="Add to Poster"
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={proxiedThumb(photo.url)}
+                      alt=""
+                      className="h-full w-full object-cover"
+                    />
+                    <span className="absolute inset-x-0 bottom-0 bg-black/55 py-0.5 text-center text-[9px] font-semibold text-white">
+                      Add to Poster
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
           )}
-          {cappedNotice && (
-            <p className="mt-1 text-xs text-[#b42318]">
-              Maximum 50 photos per activity. Extra photos were not used.
+
+          {atMaxActive && (
+            <p className="text-xs text-[#b42318]">
+              Maksimal 50 foto untuk setiap aktivitas.
             </p>
           )}
         </div>
@@ -320,9 +645,10 @@ export function MerchantActivityPosterGenerator({
             type="button"
             onClick={() => {
               setVariation((v) =>
-                nextVariationIndex(v, baseShots.length, mode),
+                nextVariationIndex(v, activePhotos.length, mode),
               );
               setSlideIndex(0);
+              setSelectedKey(null);
             }}
             className="rounded-full bg-white px-4 py-2.5 text-xs font-semibold text-[#003d79] ring-1 ring-[#d9e2f3]"
           >
@@ -335,7 +661,7 @@ export function MerchantActivityPosterGenerator({
             className="rounded-full bg-[#003d79] px-4 py-2.5 text-xs font-semibold text-white disabled:opacity-60"
           >
             {downloading
-              ? "Menyiapkan…"
+              ? "Poster sedang disiapkan…"
               : isCarousel
                 ? "Download Current Slide"
                 : "Download Poster"}
@@ -356,33 +682,31 @@ export function MerchantActivityPosterGenerator({
           <div className="flex items-center gap-2">
             <button
               type="button"
-              disabled={slideIndex <= 0}
-              onClick={() => setSlideIndex((i) => Math.max(0, i - 1))}
+              disabled={safeSlideIndex <= 0}
+              onClick={() => {
+                setSlideIndex((i) => Math.max(0, i - 1));
+                setSelectedKey(null);
+              }}
               className="rounded-full bg-white px-3 py-1.5 text-xs font-semibold ring-1 ring-[#d9e2f3] disabled:opacity-40"
             >
               Prev
             </button>
             <p className="text-xs font-semibold text-[#5f6f7f]">
-              Slide {slideIndex + 1} / {slides.length} ·{" "}
-              {activeSlide.familyId} · {activeSlide.photoCount} foto
+              Slide {safeSlideIndex + 1} / {slides.length}
             </p>
             <button
               type="button"
-              disabled={slideIndex >= slides.length - 1}
-              onClick={() =>
-                setSlideIndex((i) => Math.min(slides.length - 1, i + 1))
-              }
+              disabled={safeSlideIndex >= slides.length - 1}
+              onClick={() => {
+                setSlideIndex((i) => Math.min(slides.length - 1, i + 1));
+                setSelectedKey(null);
+              }}
               className="rounded-full bg-white px-3 py-1.5 text-xs font-semibold ring-1 ring-[#d9e2f3] disabled:opacity-40"
             >
               Next
             </button>
           </div>
         )}
-
-        <p className="text-[11px] text-[#7a8a99]">
-          {campaign.strategy.mode} · {activeSlide.familyId} · palette{" "}
-          {activeSlide.palette.id} · v{variation + 1}
-        </p>
       </div>
 
       {error && (
@@ -391,8 +715,10 @@ export function MerchantActivityPosterGenerator({
         </p>
       )}
 
-      {/* Offscreen render all slides for export; show active scaled */}
       <div className="relative">
+        <div className="mb-2">
+          <p className="text-sm font-semibold text-[#003d79]">Poster Preview</p>
+        </div>
         <div
           className="mx-auto overflow-hidden rounded-[18px] shadow-[0_28px_70px_rgba(0,61,121,0.28)] ring-1 ring-[#d9e2f3]"
           style={{ width: POSTER_WIDTH * scale, height: POSTER_HEIGHT * scale }}
@@ -405,41 +731,123 @@ export function MerchantActivityPosterGenerator({
               transformOrigin: "top left",
             }}
           >
-            <div
-              ref={(el) => {
-                captureRefs.current[slideIndex] = el;
-              }}
-            >
-              <PosterCampaignCanvas
-                design={activeSlide}
-                content={content}
-                onPhotoFail={onPhotoFail}
-              />
-            </div>
+            <PosterCampaignCanvas
+              design={activeSlide}
+              content={content}
+              onPhotoFail={onPhotoFail}
+              photoEditor={previewEditor}
+            />
           </div>
         </div>
 
-        {/* Hidden slides for multi-download (mounted off-screen) */}
+        {selectedKey ? (
+          <div className="mt-3 rounded-2xl border border-[#d9e2f3] bg-white p-3 shadow-sm">
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <p className="text-[11px] font-semibold tracking-[0.14em] text-[#4eb0e5] uppercase">
+                Adjust Photo
+              </p>
+              <button
+                type="button"
+                onClick={() => setSelectedKey(null)}
+                className="text-xs font-semibold text-[#5f6f7f] hover:text-[#003d79]"
+              >
+                Done
+              </button>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                aria-label="Zoom out"
+                onClick={() =>
+                  updateSelectedCrop({
+                    ...selectedCrop,
+                    scale: selectedCrop.scale - 0.1,
+                  })
+                }
+                className="flex h-8 w-8 items-center justify-center rounded-lg bg-white text-sm font-bold text-[#003d79] ring-1 ring-[#d9e2f3]"
+              >
+                −
+              </button>
+              <input
+                type="range"
+                min={100}
+                max={250}
+                step={5}
+                value={Math.round(selectedCrop.scale * 100)}
+                onChange={(e) =>
+                  updateSelectedCrop({
+                    ...selectedCrop,
+                    scale: Number(e.target.value) / 100,
+                  })
+                }
+                className="h-2 flex-1 cursor-pointer accent-[#003d79]"
+              />
+              <button
+                type="button"
+                aria-label="Zoom in"
+                onClick={() =>
+                  updateSelectedCrop({
+                    ...selectedCrop,
+                    scale: selectedCrop.scale + 0.1,
+                  })
+                }
+                className="flex h-8 w-8 items-center justify-center rounded-lg bg-white text-sm font-bold text-[#003d79] ring-1 ring-[#d9e2f3]"
+              >
+                +
+              </button>
+              <span className="w-12 text-right text-xs font-semibold tabular-nums text-[#5f6f7f]">
+                {Math.round(selectedCrop.scale * 100)}%
+              </span>
+            </div>
+
+            <div className="mt-2 flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={resetSelectedCrop}
+                className="rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-[#003d79] ring-1 ring-[#d9e2f3]"
+              >
+                Reset Crop
+              </button>
+              <button
+                type="button"
+                onClick={handleRemoveSelected}
+                className="rounded-full bg-[#fff1f1] px-3 py-1.5 text-xs font-semibold text-[#b42318] ring-1 ring-[#f3c0c0]"
+              >
+                Remove from Poster
+              </button>
+            </div>
+            <p className="mt-2 text-[11px] leading-snug text-[#7a8a99]">
+              Geser foto di dalam bingkai untuk menyesuaikan posisi. Foto yang
+              dihapus dari poster tetap ada di Photo Library.
+            </p>
+          </div>
+        ) : (
+          <p className="mt-2 text-center text-[11px] text-[#7a8a99]">
+            Ketuk foto untuk menyesuaikan crop atau menghapusnya dari poster.
+          </p>
+        )}
+
         <div
           aria-hidden
           className="pointer-events-none absolute left-[-99999px] top-0"
+          style={{ width: POSTER_WIDTH }}
         >
-          {slides.map((slide, i) =>
-            i === slideIndex ? null : (
-              <div
-                key={`slide-${i}-${slide.familyId}`}
-                ref={(el) => {
-                  captureRefs.current[i] = el;
-                }}
-              >
-                <PosterCampaignCanvas
-                  design={slide}
-                  content={content}
-                  onPhotoFail={onPhotoFail}
-                />
-              </div>
-            ),
-          )}
+          {slides.map((slide, i) => (
+            <div
+              key={`export-${i}-${slide.familyId}-${slide.slideIndex}-${activePhotos.length}`}
+              ref={(el) => {
+                exportRefs.current[i] = el;
+              }}
+            >
+              <PosterCampaignCanvas
+                design={slide}
+                content={content}
+                onPhotoFail={onPhotoFail}
+                photoEditor={exportEditor}
+              />
+            </div>
+          ))}
         </div>
       </div>
     </div>

@@ -38,3 +38,22 @@ export {
   validatePosterLayout,
   validateCarousel,
 } from "./validate";
+export {
+  preparePosterForExport,
+  capturePosterPng,
+  waitForPosterImages,
+  normalizePosterImages,
+  triggerPngDownload,
+} from "./export-poster";
+export {
+  DEFAULT_PHOTO_CROP,
+  PHOTO_SCALE_MIN,
+  PHOTO_SCALE_MAX,
+  clampPhotoCrop,
+  photoIdentity,
+  photoCropKey,
+  urlFromPhotoCropKey,
+  identityFromPhotoCropKey,
+  cropStyle,
+  type PhotoCrop,
+} from "./photo-crop";

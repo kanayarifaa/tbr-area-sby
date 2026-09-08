@@ -1,17 +1,32 @@
 "use client";
 
-import type { ReactElement, ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useRef,
+  type PointerEvent as ReactPointerEvent,
+  type ReactElement,
+  type ReactNode,
+} from "react";
 import type {
   PosterContent,
   PosterShot,
   ResolvedPosterDesign,
 } from "@/lib/poster-campaign/types";
 import { CANVAS } from "@/lib/poster-campaign/types";
+import {
+  clampPhotoCrop,
+  cropStyle,
+  DEFAULT_PHOTO_CROP,
+  photoCropKey,
+  type PhotoCrop,
+} from "@/lib/poster-campaign/photo-crop";
 
 const W = CANVAS.width;
 const H = CANVAS.height;
 const S = CANVAS.safe;
-const HEADER_GAP = 32; // breathing space before photography
+const HEADER_GAP = 32;
 const FOOTER_MIN = 64;
 
 const FALLBACK =
@@ -19,34 +34,182 @@ const FALLBACK =
 
 function proxied(url: string) {
   if (!url) return FALLBACK;
-  if (url.startsWith("/") || url.startsWith("data:")) return url;
+  if (
+    url.startsWith("/") ||
+    url.startsWith("data:") ||
+    url.startsWith("blob:")
+  ) {
+    return url;
+  }
   return `/api/dokumentasi/image?url=${encodeURIComponent(url)}`;
+}
+
+export type PhotoEditorApi = {
+  interactive: boolean;
+  crops: Record<string, PhotoCrop>;
+  selectedKey: string | null;
+  onSelect: (key: string | null) => void;
+  onCropChange: (key: string, crop: PhotoCrop) => void;
+  getCrop: (key: string) => PhotoCrop;
+};
+
+const PhotoEditorContext = createContext<PhotoEditorApi | null>(null);
+
+function usePhotoEditor() {
+  return useContext(PhotoEditorContext);
 }
 
 function Photo({
   shot,
+  shotIndex,
+  slideIndex,
   className,
   rounded = "22px",
-  objectPosition = "center",
   onFail,
 }: {
   shot: PosterShot;
+  shotIndex: number;
+  slideIndex: number;
   className?: string;
   rounded?: string;
-  objectPosition?: string;
   onFail?: (url: string) => void;
 }) {
+  const editor = usePhotoEditor();
+  const key = photoCropKey(slideIndex, shotIndex, shot);
+  const crop = editor?.getCrop(key) ?? DEFAULT_PHOTO_CROP;
+  const selected = editor?.selectedKey === key;
+  const interactive = Boolean(editor?.interactive);
+  const pointersRef = useRef(
+    new Map<number, { x: number; y: number }>(),
+  );
+  const dragRef = useRef<{
+    pointerId: number;
+    startX: number;
+    startY: number;
+    origin: PhotoCrop;
+  } | null>(null);
+  const pinchRef = useRef<{
+    startDist: number;
+    origin: PhotoCrop;
+  } | null>(null);
+
+  const style = cropStyle(crop);
+
+  const onPointerDown = useCallback(
+    (e: ReactPointerEvent<HTMLDivElement>) => {
+      if (!interactive || !editor) return;
+      e.stopPropagation();
+      e.preventDefault();
+      editor.onSelect(key);
+      pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      try {
+        (e.currentTarget as HTMLDivElement).setPointerCapture(e.pointerId);
+      } catch {
+        // ignore
+      }
+
+      if (pointersRef.current.size >= 2) {
+        const pts = Array.from(pointersRef.current.values());
+        const dist = Math.hypot(pts[0]!.x - pts[1]!.x, pts[0]!.y - pts[1]!.y);
+        pinchRef.current = { startDist: Math.max(dist, 1), origin: { ...crop } };
+        dragRef.current = null;
+        return;
+      }
+
+      pinchRef.current = null;
+      dragRef.current = {
+        pointerId: e.pointerId,
+        startX: e.clientX,
+        startY: e.clientY,
+        origin: { ...crop },
+      };
+    },
+    [interactive, editor, key, crop],
+  );
+
+  const onPointerMove = useCallback(
+    (e: ReactPointerEvent<HTMLDivElement>) => {
+      if (!editor) return;
+      if (pointersRef.current.has(e.pointerId)) {
+        pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      }
+
+      const pinch = pinchRef.current;
+      if (pinch && pointersRef.current.size >= 2) {
+        const pts = Array.from(pointersRef.current.values());
+        const dist = Math.hypot(pts[0]!.x - pts[1]!.x, pts[0]!.y - pts[1]!.y);
+        const ratio = dist / pinch.startDist;
+        editor.onCropChange(
+          key,
+          clampPhotoCrop({
+            ...pinch.origin,
+            scale: pinch.origin.scale * ratio,
+          }),
+        );
+        return;
+      }
+
+      const drag = dragRef.current;
+      if (!drag || drag.pointerId !== e.pointerId) return;
+      const rect = e.currentTarget.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      // Drag opposite to object-position so image follows finger
+      const dx = ((e.clientX - drag.startX) / rect.width) * 100;
+      const dy = ((e.clientY - drag.startY) / rect.height) * 100;
+      const sensitivity = 1 / Math.max(drag.origin.scale, 1);
+      editor.onCropChange(
+        key,
+        clampPhotoCrop({
+          x: drag.origin.x - dx * sensitivity,
+          y: drag.origin.y - dy * sensitivity,
+          scale: drag.origin.scale,
+        }),
+      );
+    },
+    [editor, key],
+  );
+
+  const endDrag = useCallback((e: ReactPointerEvent<HTMLDivElement>) => {
+    pointersRef.current.delete(e.pointerId);
+    if (dragRef.current?.pointerId === e.pointerId) {
+      dragRef.current = null;
+    }
+    if (pointersRef.current.size < 2) {
+      pinchRef.current = null;
+    }
+    try {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    } catch {
+      // ignore
+    }
+  }, []);
+
   return (
     <div
-      className={`relative min-h-0 overflow-hidden bg-[#d9e2f0] shadow-[0_8px_20px_rgba(0,20,50,0.18)] ${className || ""}`}
-      style={{ borderRadius: rounded }}
+      className={`relative min-h-0 overflow-hidden bg-[#d9e2f0] shadow-[0_8px_20px_rgba(0,20,50,0.18)] ${className || ""} ${
+        interactive ? "cursor-grab active:cursor-grabbing" : ""
+      } ${selected ? "ring-4 ring-[#007dff] ring-offset-2" : ""}`}
+      style={{ borderRadius: rounded, touchAction: interactive ? "none" : undefined }}
+      data-photo-key={key}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={endDrag}
+      onPointerCancel={endDrag}
+      onClick={(e) => {
+        if (!interactive || !editor) return;
+        e.stopPropagation();
+        editor.onSelect(key);
+      }}
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={proxied(shot.url)}
         alt=""
-        className="absolute inset-0 h-full w-full object-cover"
-        style={{ objectPosition }}
+        loading="eager"
+        decoding="async"
+        draggable={false}
+        className="pointer-events-none absolute inset-0 h-full w-full object-cover select-none"
+        style={style}
         onError={(e) => {
           const el = e.currentTarget as HTMLImageElement;
           if (onFail) {
@@ -60,7 +223,7 @@ function Photo({
         }}
       />
       {shot.time ? (
-        <span className="absolute top-2 left-2 rounded-md bg-[#FFB81C] px-2 py-0.5 text-[14px] font-bold text-[#003D79]">
+        <span className="pointer-events-none absolute top-2 left-2 rounded-md bg-[#FFB81C] px-2 py-0.5 text-[14px] font-bold text-[#003D79]">
           {shot.time}
         </span>
       ) : null}
@@ -76,6 +239,7 @@ function Shell({
   children: ReactNode;
 }) {
   const p = design.palette;
+  const editor = usePhotoEditor();
   return (
     <div
       className="relative overflow-hidden"
@@ -86,8 +250,10 @@ function Shell({
         color: p.ink,
         fontFamily: "var(--font-jakarta), ui-sans-serif, system-ui, sans-serif",
       }}
+      onClick={() => {
+        if (editor?.interactive) editor.onSelect(null);
+      }}
     >
-      {/* Decorative only — never essential content */}
       <div
         aria-hidden
         className="pointer-events-none absolute -right-28 -top-24 h-[280px] w-[280px] rounded-[46%_54%_50%_50%]"
@@ -111,7 +277,6 @@ function Shell({
   );
 }
 
-/** Auto-height header — branch name never clipped */
 function PosterHeader({
   design,
   dateLabel,
@@ -131,14 +296,8 @@ function PosterHeader({
         paddingBottom: HEADER_GAP,
       }}
     >
-      <span
-        className="inline-block rounded-full px-4 py-2 text-[15px] font-extrabold tracking-[0.16em]"
-        style={{ background: design.palette.accent, color: design.palette.bg }}
-      >
-        {design.modeLabel}
-      </span>
       <p
-        className="mt-3 font-display font-semibold"
+        className="font-display font-semibold"
         style={{ fontSize: 40, lineHeight: 1.05 }}
       >
         {design.title}
@@ -204,7 +363,6 @@ function PosterFooter({
   );
 }
 
-/** Photo region fills remaining canvas after header + footer */
 function PhotoArea({ children }: { children: ReactNode }) {
   return (
     <div
@@ -224,6 +382,7 @@ type LP = {
 
 function SoloHero({ design, content, onPhotoFail }: LP) {
   const hero = design.shots[0];
+  const si = design.slideIndex;
   return (
     <Shell design={design}>
       <PosterHeader design={design} dateLabel={content.dateLabel} />
@@ -231,6 +390,8 @@ function SoloHero({ design, content, onPhotoFail }: LP) {
         {hero && (
           <Photo
             shot={hero}
+            shotIndex={0}
+            slideIndex={si}
             className="h-full w-full flex-1"
             onFail={onPhotoFail}
           />
@@ -243,16 +404,29 @@ function SoloHero({ design, content, onPhotoFail }: LP) {
 
 function SplitPair({ design, content, onPhotoFail }: LP) {
   const [a, b] = design.shots;
+  const si = design.slideIndex;
   return (
     <Shell design={design}>
       <PosterHeader design={design} dateLabel={content.dateLabel} />
       <PhotoArea>
         <div className="grid h-full min-h-0 grid-cols-2 gap-3">
           {a && (
-            <Photo shot={a} className="h-full w-full" onFail={onPhotoFail} />
+            <Photo
+              shot={a}
+              shotIndex={0}
+              slideIndex={si}
+              className="h-full w-full"
+              onFail={onPhotoFail}
+            />
           )}
           {b && (
-            <Photo shot={b} className="h-full w-full" onFail={onPhotoFail} />
+            <Photo
+              shot={b}
+              shotIndex={1}
+              slideIndex={si}
+              className="h-full w-full"
+              onFail={onPhotoFail}
+            />
           )}
         </div>
       </PhotoArea>
@@ -264,16 +438,17 @@ function SplitPair({ design, content, onPhotoFail }: LP) {
 function HeroSupport({ design, content, onPhotoFail }: LP) {
   const [hero, a, b] = design.shots;
   const hasSupport = Boolean(a || b);
+  const si = design.slideIndex;
   return (
     <Shell design={design}>
       <PosterHeader design={design} dateLabel={content.dateLabel} />
       <PhotoArea>
-        <div
-          className="flex h-full min-h-0 flex-col gap-3"
-        >
+        <div className="flex h-full min-h-0 flex-col gap-3">
           {hero && (
             <Photo
               shot={hero}
+              shotIndex={0}
+              slideIndex={si}
               className={`w-full ${hasSupport ? "min-h-0 flex-[1.6]" : "h-full flex-1"}`}
               onFail={onPhotoFail}
             />
@@ -281,10 +456,22 @@ function HeroSupport({ design, content, onPhotoFail }: LP) {
           {hasSupport && (
             <div className="flex min-h-0 flex-1 gap-3">
               {a && (
-                <Photo shot={a} className="h-full min-w-0 flex-1" onFail={onPhotoFail} />
+                <Photo
+                  shot={a}
+                  shotIndex={1}
+                  slideIndex={si}
+                  className="h-full min-w-0 flex-1"
+                  onFail={onPhotoFail}
+                />
               )}
               {b && (
-                <Photo shot={b} className="h-full min-w-0 flex-1" onFail={onPhotoFail} />
+                <Photo
+                  shot={b}
+                  shotIndex={2}
+                  slideIndex={si}
+                  className="h-full min-w-0 flex-1"
+                  onFail={onPhotoFail}
+                />
               )}
             </div>
           )}
@@ -297,6 +484,7 @@ function HeroSupport({ design, content, onPhotoFail }: LP) {
 
 function EditorialCollage({ design, content, onPhotoFail }: LP) {
   const shots = design.shots.slice(0, 4);
+  const si = design.slideIndex;
   return (
     <Shell design={design}>
       <PosterHeader design={design} dateLabel={content.dateLabel} />
@@ -310,19 +498,35 @@ function EditorialCollage({ design, content, onPhotoFail }: LP) {
           {shots[0] && (
             <Photo
               shot={shots[0]}
+              shotIndex={0}
+              slideIndex={si}
               className="row-span-2 h-full w-full"
               onFail={onPhotoFail}
             />
           )}
           {shots[1] && (
-            <Photo shot={shots[1]} className="h-full w-full" onFail={onPhotoFail} />
+            <Photo
+              shot={shots[1]}
+              shotIndex={1}
+              slideIndex={si}
+              className="h-full w-full"
+              onFail={onPhotoFail}
+            />
           )}
           {shots[2] && (
-            <Photo shot={shots[2]} className="h-full w-full" onFail={onPhotoFail} />
+            <Photo
+              shot={shots[2]}
+              shotIndex={2}
+              slideIndex={si}
+              className="h-full w-full"
+              onFail={onPhotoFail}
+            />
           )}
           {shots[3] && (
             <Photo
               shot={shots[3]}
+              shotIndex={3}
+              slideIndex={si}
               className="col-span-2 h-full w-full"
               onFail={onPhotoFail}
             />
@@ -338,6 +542,7 @@ function ScrapbookGrid({ design, content, onPhotoFail }: LP) {
   const shots = design.shots.slice(0, 6);
   const n = Math.max(shots.length, 1);
   const cols = n <= 4 ? 2 : 3;
+  const si = design.slideIndex;
   return (
     <Shell design={design}>
       <PosterHeader design={design} dateLabel={content.dateLabel} />
@@ -353,6 +558,8 @@ function ScrapbookGrid({ design, content, onPhotoFail }: LP) {
             <Photo
               key={`${s.url}-${i}`}
               shot={s}
+              shotIndex={i}
+              slideIndex={si}
               className="h-full w-full"
               onFail={onPhotoFail}
             />
@@ -371,6 +578,7 @@ function ScrapbookGrid({ design, content, onPhotoFail }: LP) {
 function PhotoWall({ design, content, onPhotoFail }: LP) {
   const [hero, ...rest] = design.shots.slice(0, 9);
   const tiles = rest.slice(0, 8);
+  const si = design.slideIndex;
   return (
     <Shell design={design}>
       <PosterHeader design={design} dateLabel={content.dateLabel} />
@@ -380,7 +588,13 @@ function PhotoWall({ design, content, onPhotoFail }: LP) {
           style={{ gridTemplateColumns: "1.35fr 1fr" }}
         >
           {hero && (
-            <Photo shot={hero} className="h-full w-full" onFail={onPhotoFail} />
+            <Photo
+              shot={hero}
+              shotIndex={0}
+              slideIndex={si}
+              className="h-full w-full"
+              onFail={onPhotoFail}
+            />
           )}
           <div
             className="grid h-full min-h-0 gap-2"
@@ -393,6 +607,8 @@ function PhotoWall({ design, content, onPhotoFail }: LP) {
               <Photo
                 key={`${s.url}-${i}`}
                 shot={s}
+                shotIndex={i + 1}
+                slideIndex={si}
                 className="h-full w-full"
                 rounded="16px"
                 onFail={onPhotoFail}
@@ -409,6 +625,7 @@ function PhotoWall({ design, content, onPhotoFail }: LP) {
 function DenseRecap({ design, content, onPhotoFail }: LP) {
   const shots = design.shots.slice(0, 12);
   const [hero, ...rest] = shots;
+  const si = design.slideIndex;
   return (
     <Shell design={design}>
       <PosterHeader design={design} dateLabel={content.dateLabel} />
@@ -417,6 +634,8 @@ function DenseRecap({ design, content, onPhotoFail }: LP) {
           {hero && (
             <Photo
               shot={hero}
+              shotIndex={0}
+              slideIndex={si}
               className="min-h-0 w-full flex-[1.15]"
               onFail={onPhotoFail}
             />
@@ -432,6 +651,8 @@ function DenseRecap({ design, content, onPhotoFail }: LP) {
               <Photo
                 key={`${s.url}-${i}`}
                 shot={s}
+                shotIndex={i + 1}
+                slideIndex={si}
                 className="h-full w-full"
                 rounded="14px"
                 onFail={onPhotoFail}
@@ -448,6 +669,7 @@ function DenseRecap({ design, content, onPhotoFail }: LP) {
 function ClosingHighlight({ design, content, onPhotoFail }: LP) {
   const shots = design.shots.slice(0, 5);
   const [a, b, c, d, e] = shots;
+  const si = design.slideIndex;
   return (
     <Shell design={design}>
       <PosterHeader design={design} dateLabel={content.dateLabel} />
@@ -462,22 +684,48 @@ function ClosingHighlight({ design, content, onPhotoFail }: LP) {
           {a && (
             <Photo
               shot={a}
+              shotIndex={0}
+              slideIndex={si}
               className="row-span-2 h-full w-full"
               onFail={onPhotoFail}
             />
           )}
           {b && (
-            <Photo shot={b} className="h-full w-full" onFail={onPhotoFail} />
+            <Photo
+              shot={b}
+              shotIndex={1}
+              slideIndex={si}
+              className="h-full w-full"
+              onFail={onPhotoFail}
+            />
           )}
           <div className="grid min-h-0 grid-cols-2 gap-3">
             {c && (
-              <Photo shot={c} className="h-full w-full" onFail={onPhotoFail} />
+              <Photo
+                shot={c}
+                shotIndex={2}
+                slideIndex={si}
+                className="h-full w-full"
+                onFail={onPhotoFail}
+              />
             )}
             {d && (
-              <Photo shot={d} className="h-full w-full" onFail={onPhotoFail} />
+              <Photo
+                shot={d}
+                shotIndex={3}
+                slideIndex={si}
+                className="h-full w-full"
+                onFail={onPhotoFail}
+              />
             )}
             {!d && e && (
-              <Photo shot={e} className="h-full w-full" onFail={onPhotoFail} />
+              <Photo
+                shot={e}
+                shotIndex={4}
+                slideIndex={si}
+                className="h-full w-full"
+                onFail={onPhotoFail}
+              />
             )}
           </div>
         </div>
@@ -509,14 +757,18 @@ export function PosterCampaignCanvas({
   design,
   content,
   onPhotoFail,
+  photoEditor,
 }: {
   design: ResolvedPosterDesign;
   content: PosterContent;
   onPhotoFail?: (url: string) => void;
+  photoEditor?: PhotoEditorApi | null;
 }) {
   const Layout = LAYOUTS[design.familyId] || SoloHero;
   return (
-    <Layout design={design} content={content} onPhotoFail={onPhotoFail} />
+    <PhotoEditorContext.Provider value={photoEditor ?? null}>
+      <Layout design={design} content={content} onPhotoFail={onPhotoFail} />
+    </PhotoEditorContext.Provider>
   );
 }
 

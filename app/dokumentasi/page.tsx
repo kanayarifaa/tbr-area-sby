@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { DokumentasiGallery } from "@/components/DokumentasiGallery";
 
 export const metadata: Metadata = {
-  title: "Dokumentasi Daily Activity",
+  title: "Documentation — Daily Activity",
   description:
-    "Galeri foto aktivitas harian cabang Area Surabaya Pemuda per tanggal.",
+    "Buat poster Merchant Activity dari foto aktivitas harian cabang Area Surabaya Pemuda.",
 };
 
 export default function DokumentasiPage() {

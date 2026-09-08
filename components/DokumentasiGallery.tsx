@@ -52,11 +52,11 @@ export function DokumentasiGallery() {
           `/api/dokumentasi?tanggal=${encodeURIComponent(date)}`,
         );
         const json = (await res.json()) as ListResponse;
-        if (!res.ok) throw new Error(json.error || "Gagal memuat.");
+        if (!res.ok) throw new Error(json.error || "Gagal memuat data.");
         setBranches(json.branches || []);
       } catch (e) {
         setBranches([]);
-        setError(e instanceof Error ? e.message : "Gagal memuat.");
+        setError(e instanceof Error ? e.message : "Gagal memuat data.");
       }
     });
   }
@@ -75,11 +75,11 @@ export function DokumentasiGallery() {
         });
         const res = await fetch(`/api/dokumentasi?${params}`);
         const json = (await res.json()) as DetailResponse;
-        if (!res.ok) throw new Error(json.error || "Gagal memuat cabang.");
+        if (!res.ok) throw new Error(json.error || "Gagal memuat data cabang.");
         setShots(toShots(json.stories || []));
       } catch (e) {
         setShots([]);
-        setError(e instanceof Error ? e.message : "Gagal memuat cabang.");
+        setError(e instanceof Error ? e.message : "Gagal memuat data cabang.");
       }
     });
   }
@@ -125,8 +125,12 @@ export function DokumentasiGallery() {
               Area Surabaya Pemuda
             </p>
             <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight text-[#003d79] sm:text-4xl">
-              Dokumentasi
+              Documentation
             </h1>
+            <p className="mt-2 max-w-xl text-sm text-[#5f6f7f]">
+              Pilih cabang untuk membuat poster Merchant Activity dari foto
+              daily report.
+            </p>
           </div>
           {!selected && (
             <div className="flex flex-wrap items-center gap-2">
@@ -134,7 +138,7 @@ export function DokumentasiGallery() {
                 type="date"
                 value={tanggal}
                 onChange={(e) => setTanggal(e.target.value)}
-                aria-label="Tanggal"
+                aria-label="Date"
                 className="rounded-xl border border-[#d9e2f3] bg-white px-3 py-2.5 text-sm text-[#003d79]"
               />
               <button
@@ -143,7 +147,7 @@ export function DokumentasiGallery() {
                 disabled={pending}
                 className="rounded-xl bg-[#003d79] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-60"
               >
-                {pending ? "Memuat…" : "Tampilkan"}
+                {pending ? "Memuat…" : "Show"}
               </button>
             </div>
           )}
@@ -211,7 +215,7 @@ export function DokumentasiGallery() {
               }}
               className="mb-4 text-xs font-semibold tracking-wide text-[#007dff] uppercase"
             >
-              ← Semua cabang
+              ← All Branches
             </button>
             {error && (
               <p className="mb-4 rounded-2xl bg-[#fff1f1] px-4 py-3 text-sm text-[#b42318]">
@@ -219,7 +223,7 @@ export function DokumentasiGallery() {
               </p>
             )}
             {pending && shots.length === 0 && !error ? (
-              <p className="text-sm text-[#7a8a99]">Menyiapkan…</p>
+              <p className="text-sm text-[#7a8a99]">Poster sedang disiapkan…</p>
             ) : (
               <MerchantActivityPosterGenerator
                 branchName={selected.name}

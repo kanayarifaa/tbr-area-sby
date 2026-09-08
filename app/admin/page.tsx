@@ -46,10 +46,10 @@ export default function AdminPage() {
           <section className="mx-auto w-full max-w-5xl px-5 sm:px-8">
             <div className="mb-5">
               <p className="text-xs font-semibold tracking-wide text-[#b45309] uppercase">
-                Akses internal
+                Internal Access
               </p>
               <h2 className="mt-1 font-[family-name:var(--font-display)] text-2xl font-semibold text-[#1c2b3a]">
-                Tool Internal
+                Internal Tools
               </h2>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">

@@ -174,8 +174,8 @@ export function QrisRenamer() {
             <ol className="flex gap-5 text-xs font-semibold text-[#7a8a99]">
               {[
                 ["upload", "Upload"],
-                ["edit", "Nama"],
-                ["done", "Unduh"],
+                ["edit", "Name"],
+                ["done", "Download"],
               ].map(([key, label]) => (
                 <li
                   key={key}
@@ -201,13 +201,13 @@ export function QrisRenamer() {
                   QRIS
                 </span>
                 <span className="text-lg font-semibold text-[#1c2b3a]">
-                  Taruh foto QRIS di sini
+                  Drop QRIS photo here
                 </span>
                 <span className="max-w-sm text-sm text-[#7a8a99]">
                   PNG, JPG, atau WebP. Pastikan QR terlihat jelas.
                 </span>
                 <span className="mt-2 rounded-full bg-[#007dff] px-8 py-3 text-sm font-semibold text-white shadow-[0_8px_20px_rgba(0,125,255,0.28)]">
-                  Pilih file
+                  Choose File
                 </span>
                 <input
                   id="qris-file"
@@ -221,7 +221,7 @@ export function QrisRenamer() {
 
               <div className="flex items-center gap-3 text-xs font-semibold tracking-wide text-[#7a8a99] uppercase">
                 <span className="h-px flex-1 bg-[#d5deea]" />
-                atau paste payload
+                or paste payload
                 <span className="h-px flex-1 bg-[#d5deea]" />
               </div>
 
@@ -230,7 +230,7 @@ export function QrisRenamer() {
                   htmlFor="qris-payload"
                   className="text-sm font-semibold text-[#1c2b3a]"
                 >
-                  Payload QRIS
+                  QRIS Payload
                 </label>
                 <textarea
                   id="qris-payload"
@@ -247,7 +247,7 @@ export function QrisRenamer() {
                   disabled={!payloadInput.trim()}
                   className="mt-3 rounded-full bg-[#003d79] px-7 py-3 text-sm font-semibold text-white hover:bg-[#002f5c] disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  Gunakan payload
+                  Use Payload
                 </button>
               </div>
             </div>
@@ -258,7 +258,7 @@ export function QrisRenamer() {
               <dl className="grid grid-cols-2 gap-3 text-sm">
                 <div className="rounded-2xl bg-[#e8eef5] p-4">
                   <dt className="text-xs font-semibold text-[#7a8a99]">
-                    Nama lama
+                    Previous Name
                   </dt>
                   <dd className="mt-1 font-semibold text-[#1c2b3a]">
                     {parsed.merchantName || "—"}
@@ -291,7 +291,7 @@ export function QrisRenamer() {
                   htmlFor="merchant-name"
                   className="text-sm font-semibold text-[#1c2b3a]"
                 >
-                  Nama merchant baru
+                  New Merchant Name
                 </label>
                 <input
                   id="merchant-name"
@@ -313,14 +313,14 @@ export function QrisRenamer() {
                   disabled={pending || !newName.trim()}
                   className="rounded-full bg-[#007dff] px-8 py-3.5 text-sm font-semibold text-white shadow-[0_8px_20px_rgba(0,125,255,0.28)] transition hover:bg-[#006ae0] disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  {pending ? "Menyusun QR…" : "Buat QRIS baru"}
+                  {pending ? "Building QR…" : "Create New QRIS"}
                 </button>
                 <button
                   type="button"
                   onClick={reset}
                   className="rounded-full bg-[#e8eef5] px-6 py-3.5 text-sm font-semibold text-[#003d79] hover:bg-[#dde7f2]"
                 >
-                  Input ulang
+                  Start Over
                 </button>
               </div>
             </div>
@@ -336,7 +336,7 @@ export function QrisRenamer() {
         <section className="rounded-[24px] bg-white p-6 shadow-[0_10px_40px_rgba(0,61,121,0.08)] sm:p-8">
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-lg font-bold text-[#1c2b3a]">
-              Preview QRIS Merchant Terbaru
+              Latest QRIS Merchant Preview
             </h2>
             <button
               type="button"
@@ -374,7 +374,7 @@ export function QrisRenamer() {
                 download={`${newName.replace(/\s+/g, "-").toLowerCase() || "qris"}-poster.png`}
                 className="rounded-full bg-[#007dff] px-6 py-3 text-sm font-semibold text-white shadow-[0_8px_20px_rgba(0,125,255,0.28)] hover:bg-[#006ae0]"
               >
-                Unduh poster PNG
+                Download Poster PNG
               </a>
             </div>
           )}

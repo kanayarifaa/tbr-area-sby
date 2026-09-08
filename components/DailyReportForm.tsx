@@ -144,7 +144,7 @@ export function DailyReportForm() {
 
   async function onSubmit() {
     if (buktiFiles.length === 0) {
-      setError("Bukti Dokumentasi Kegiatan wajib diupload.");
+      setError("Activity Documentation Photos wajib diupload.");
       return;
     }
     setError(null);
@@ -274,15 +274,15 @@ export function DailyReportForm() {
 
   function onNextFromPage1() {
     if (!page1.kodeCabang) {
-      setError("Kode Cabang wajib diisi.");
+      setError("Branch Code wajib diisi.");
       return;
     }
     if (!page1.tanggalKunjungan) {
-      setError("Tanggal Kunjungan wajib diisi.");
+      setError("Visit Date wajib diisi.");
       return;
     }
     if (!page1.jenisProduk) {
-      setError("Jenis Produk wajib dipilih.");
+      setError("Product Type wajib dipilih.");
       return;
     }
     setError(null);
@@ -385,7 +385,7 @@ export function DailyReportForm() {
 
   function onNextFromMerchant() {
     if (!merchant.jenisProdukMerchant) {
-      setError("Jenis Produk (EDC/LVM) wajib dipilih.");
+      setError("Product Type (EDC/LVM) wajib dipilih.");
       return;
     }
     if (!merchant.namaMerchant.trim()) {
@@ -665,8 +665,8 @@ export function DailyReportForm() {
           {step === "page1" && (
             <>
               <p className="text-xs font-semibold tracking-wide text-[#7a8a99]">
-                Halaman 1 ·{" "}
-                <span className="text-[#e11d48]">* Wajib diisi</span>
+                Page 1 ·{" "}
+                <span className="text-[#e11d48]">* Required</span>
               </p>
 
               <div>
@@ -674,7 +674,7 @@ export function DailyReportForm() {
                   htmlFor="kode-cabang"
                   className="text-sm font-semibold text-[#1c2b3a]"
                 >
-                  Kode Cabang <span className="text-[#e11d48]">*</span>
+                  Branch Code <span className="text-[#e11d48]">*</span>
                 </label>
                 <select
                   id="kode-cabang"
@@ -702,7 +702,7 @@ export function DailyReportForm() {
                   htmlFor="tanggal-kunjungan"
                   className="text-sm font-semibold text-[#1c2b3a]"
                 >
-                  Tanggal Kunjungan <span className="text-[#e11d48]">*</span>
+                  Visit Date <span className="text-[#e11d48]">*</span>
                 </label>
                 <input
                   id="tanggal-kunjungan"
@@ -720,7 +720,7 @@ export function DailyReportForm() {
 
               <fieldset>
                 <legend className="text-sm font-semibold text-[#1c2b3a]">
-                  Jenis Produk <span className="text-[#e11d48]">*</span>
+                  Product Type <span className="text-[#e11d48]">*</span>
                 </legend>
                 <RadioCard
                   name="jenis-produk"
@@ -742,13 +742,13 @@ export function DailyReportForm() {
             <>
               <div className="rounded-2xl bg-[#003d79] px-4 py-3">
                 <p className="text-sm font-semibold text-white">
-                  Bagian Tabungan
+                  Savings Section
                 </p>
               </div>
 
               <p className="text-xs font-semibold tracking-wide text-[#7a8a99]">
-                Halaman Tabungan ·{" "}
-                <span className="text-[#e11d48]">* Wajib diisi</span>
+                Savings Page ·{" "}
+                <span className="text-[#e11d48]">* Required</span>
               </p>
 
               <fieldset>
@@ -920,8 +920,8 @@ export function DailyReportForm() {
                 Jumlah Rekening yang berhasil diakuisisi
               </p>
               <p className="text-xs font-semibold tracking-wide text-[#7a8a99]">
-                Halaman Hasil Akuisisi ·{" "}
-                <span className="text-[#e11d48]">* Wajib diisi</span>
+                Acquisition Results Page ·{" "}
+                <span className="text-[#e11d48]">* Required</span>
               </p>
 
               {HASIL_AKUISISI_TABUNGAN_FIELDS.map((field) => (
@@ -961,8 +961,8 @@ export function DailyReportForm() {
               </div>
 
               <p className="text-xs font-semibold tracking-wide text-[#7a8a99]">
-                Halaman Giro ·{" "}
-                <span className="text-[#e11d48]">* Wajib diisi</span>
+                Current Account Page ·{" "}
+                <span className="text-[#e11d48]">* Required</span>
               </p>
 
               <div>
@@ -1081,13 +1081,13 @@ export function DailyReportForm() {
               </div>
 
               <p className="text-xs font-semibold tracking-wide text-[#7a8a99]">
-                Halaman Merchant ·{" "}
-                <span className="text-[#e11d48]">* Wajib diisi</span>
+                Merchant Page ·{" "}
+                <span className="text-[#e11d48]">* Required</span>
               </p>
 
               <fieldset>
                 <legend className="text-sm font-semibold text-[#1c2b3a]">
-                  Jenis Produk <span className="text-[#e11d48]">*</span>
+                  Product Type <span className="text-[#e11d48]">*</span>
                 </legend>
                 <FieldNote>
                   (Jika akusisi kedua jenis produk mohon diinput dua kali)
@@ -1157,8 +1157,8 @@ export function DailyReportForm() {
               </div>
 
               <p className="text-xs font-semibold tracking-wide text-[#7a8a99]">
-                Halaman Intensifikasi ·{" "}
-                <span className="text-[#e11d48]">* Wajib diisi</span>
+                Intensification Page ·{" "}
+                <span className="text-[#e11d48]">* Required</span>
               </p>
 
               <div>
@@ -1240,8 +1240,8 @@ export function DailyReportForm() {
               </div>
 
               <p className="text-xs font-semibold tracking-wide text-[#7a8a99]">
-                Halaman Ekstensifikasi ·{" "}
-                <span className="text-[#e11d48]">* Wajib diisi</span>
+                Extensification Page ·{" "}
+                <span className="text-[#e11d48]">* Required</span>
               </p>
 
               <div>
@@ -1338,8 +1338,8 @@ export function DailyReportForm() {
               </div>
 
               <p className="text-xs font-semibold tracking-wide text-[#7a8a99]">
-                Halaman Pebisnis ·{" "}
-                <span className="text-[#e11d48]">* Wajib diisi</span>
+                Business Page ·{" "}
+                <span className="text-[#e11d48]">* Required</span>
               </p>
 
               <fieldset>
@@ -1449,7 +1449,7 @@ export function DailyReportForm() {
               </div>
               <p className="rounded-2xl bg-[#e8f7ee] px-4 py-3 text-sm text-[#166534]">
                 Pilih <strong>Ekstensifikasi</strong> di halaman Pebisnis, lalu
-                Next — akan lanjut ke Bukti Dokumentasi.
+                Next — akan lanjut ke Documentation Photos.
               </p>
             </div>
           )}
@@ -1462,8 +1462,8 @@ export function DailyReportForm() {
               </div>
 
               <p className="text-xs font-semibold tracking-wide text-[#7a8a99]">
-                Halaman Livin Next-G ·{" "}
-                <span className="text-[#e11d48]">* Wajib diisi</span>
+                Livin Next-G Page ·{" "}
+                <span className="text-[#e11d48]">* Required</span>
               </p>
 
               <div>
@@ -1529,8 +1529,8 @@ export function DailyReportForm() {
               </div>
 
               <p className="text-xs font-semibold tracking-wide text-[#7a8a99]">
-                Halaman Penawaran ·{" "}
-                <span className="text-[#e11d48]">* Wajib diisi</span>
+                Offer Page ·{" "}
+                <span className="text-[#e11d48]">* Required</span>
               </p>
 
               <div>
@@ -1567,8 +1567,8 @@ export function DailyReportForm() {
               </div>
 
               <p className="text-xs font-semibold tracking-wide text-[#7a8a99]">
-                Halaman Berhasil Akuisisi ·{" "}
-                <span className="text-[#e11d48]">* Wajib diisi</span>
+                Successful Acquisition Page ·{" "}
+                <span className="text-[#e11d48]">* Required</span>
               </p>
 
               <div>
@@ -1608,8 +1608,8 @@ export function DailyReportForm() {
               </div>
 
               <p className="text-xs font-semibold tracking-wide text-[#7a8a99]">
-                Halaman Tidak Berminat ·{" "}
-                <span className="text-[#e11d48]">* Wajib diisi</span>
+                Not Interested Page ·{" "}
+                <span className="text-[#e11d48]">* Required</span>
               </p>
 
               <div>
@@ -1664,18 +1664,18 @@ export function DailyReportForm() {
             <>
               <div className="rounded-2xl bg-[#003d79] px-4 py-3">
                 <p className="text-sm font-semibold text-white">
-                  Bukti Dokumentasi
+                  Documentation Photos
                 </p>
               </div>
 
               <div>
                 <p className="text-sm font-semibold text-[#1c2b3a]">
-                  Bukti Dokumentasi Kegiatan{" "}
+                  Activity Documentation Photos{" "}
                   <span className="text-[#e11d48]">*</span>
                 </p>
                 <FieldNote>Mohon mengupload file foto</FieldNote>
                 <FieldNote>
-                  Upload up to {BUKTI_MAX_FILES} supported files. Max 10 MB per
+                  Unggah hingga {BUKTI_MAX_FILES} file foto. Maksimal 10 MB per
                   file.
                 </FieldNote>
 
@@ -1717,7 +1717,7 @@ export function DailyReportForm() {
                           onClick={() => removeBuktiFile(index)}
                           className="shrink-0 text-xs font-semibold text-[#e11d48] hover:underline"
                         >
-                          Hapus
+                          Remove
                         </button>
                       </li>
                     ))}
@@ -1748,7 +1748,7 @@ export function DailyReportForm() {
                 onClick={clearForm}
                 className="rounded-full bg-[#007dff] px-8 py-3.5 text-sm font-semibold text-white shadow-[0_8px_20px_rgba(0,125,255,0.28)] hover:bg-[#006ae0]"
               >
-                Isi report baru
+                New Report
               </button>
             </div>
           )}
@@ -1757,7 +1757,7 @@ export function DailyReportForm() {
           {step === "pending-product" && (
             <div className="space-y-3">
               <p className="text-sm font-semibold text-[#1c2b3a]">
-                Halaman {page1.jenisProduk}
+                Page {page1.jenisProduk}
               </p>
               <p className="rounded-2xl bg-[#fff8e8] px-4 py-3 text-sm text-[#92400e]">
                 Form untuk produk <strong>{page1.jenisProduk}</strong> belum

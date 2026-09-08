@@ -345,11 +345,11 @@ export function DailyReportAdminPanel() {
 
   function onExportMerchantSummary() {
     if (!tanggalDari || !tanggalSampai) {
-      setError("Isi Tanggal dari dan Tanggal sampai untuk rekap DTD + MTD.");
+      setError("Isi tanggal mulai dan tanggal selesai untuk rekap DTD + MTD.");
       return;
     }
     if (tanggalDari > tanggalSampai) {
-      setError("Tanggal dari tidak boleh melebihi Tanggal sampai.");
+      setError("Tanggal mulai tidak boleh melebihi tanggal selesai.");
       return;
     }
 
@@ -401,7 +401,7 @@ export function DailyReportAdminPanel() {
           </p>
           <form onSubmit={onLogin} className="mt-6 space-y-4">
             <label className="block text-sm">
-              <span className="font-semibold text-[#1c2b3a]">Password admin</span>
+              <span className="font-semibold text-[#1c2b3a]">Admin Password</span>
               <input
                 type="password"
                 value={passwordInput}
@@ -419,7 +419,7 @@ export function DailyReportAdminPanel() {
               type="submit"
               className="w-full rounded-full bg-[#007dff] px-6 py-3.5 text-sm font-semibold text-white hover:bg-[#006ae0]"
             >
-              Masuk
+              Sign In
             </button>
           </form>
         </section>
@@ -452,14 +452,14 @@ export function DailyReportAdminPanel() {
               disabled={seeding}
               className="mt-3 rounded-full bg-[#ffb81c] px-5 py-2.5 text-xs font-semibold text-[#1c2b3a] hover:bg-[#f2a900] disabled:opacity-50"
             >
-              {seeding ? "Membuat data contoh…" : "Muat data contoh Agustus"}
+              {seeding ? "Creating sample data…" : "Load August Sample Data"}
             </button>
           </div>
         )}
 
         <div className="mt-6 space-y-3">
           <label className="block text-sm">
-            <span className="font-semibold text-[#1c2b3a]">Kode Cabang</span>
+            <span className="font-semibold text-[#1c2b3a]">Branch Code</span>
             <select
               value={kodeCabang}
               onChange={(e) => {
@@ -469,7 +469,7 @@ export function DailyReportAdminPanel() {
               }}
               className="mt-1.5 w-full rounded-2xl bg-[#e8eef5] px-4 py-3 text-sm text-[#1c2b3a] outline-none ring-[#007dff] focus:ring-2"
             >
-              <option value="">Semua cabang</option>
+              <option value="">All branches</option>
               {BRANCH_CODES.map((code) => (
                 <option key={code} value={code}>
                   {code}
@@ -479,7 +479,7 @@ export function DailyReportAdminPanel() {
           </label>
 
           <label className="block text-sm">
-            <span className="font-semibold text-[#1c2b3a]">Jenis Produk</span>
+            <span className="font-semibold text-[#1c2b3a]">Product Type</span>
             <select
               value={jenisProduk}
               onChange={(e) => {
@@ -489,7 +489,7 @@ export function DailyReportAdminPanel() {
               }}
               className="mt-1.5 w-full rounded-2xl bg-[#e8eef5] px-4 py-3 text-sm text-[#1c2b3a] outline-none ring-[#007dff] focus:ring-2"
             >
-              <option value="">Semua produk</option>
+              <option value="">All products</option>
               {PRODUCT_TYPES.map((p) => (
                 <option key={p} value={p}>
                   {p}
@@ -500,7 +500,7 @@ export function DailyReportAdminPanel() {
 
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block text-sm">
-              <span className="font-semibold text-[#1c2b3a]">Tanggal dari</span>
+              <span className="font-semibold text-[#1c2b3a]">Start Date</span>
               <input
                 type="date"
                 value={tanggalDari}
@@ -516,7 +516,7 @@ export function DailyReportAdminPanel() {
               </span>
             </label>
             <label className="block text-sm">
-              <span className="font-semibold text-[#1c2b3a]">Tanggal sampai</span>
+              <span className="font-semibold text-[#1c2b3a]">End Date</span>
               <input
                 type="date"
                 value={tanggalSampai}
@@ -560,10 +560,10 @@ export function DailyReportAdminPanel() {
                 className="rounded-full bg-[#007dff] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#006ae0] disabled:opacity-50"
               >
                 {exporting
-                  ? "Mengekspor…"
+                  ? "Exporting…"
                   : jenisProduk
                     ? `Data ${jenisProduk}`
-                    : "Data hasil filter"}
+                    : "Filtered Data"}
               </button>
               <button
                 type="button"
@@ -571,7 +571,7 @@ export function DailyReportAdminPanel() {
                 disabled={exporting || allProductReports.length === 0}
                 className="rounded-full bg-[#003d79] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#002f5c] disabled:opacity-50"
               >
-                {exporting ? "Mengekspor…" : "Data semua produk"}
+                {exporting ? "Exporting…" : "All Product Data"}
               </button>
               {jenisProduk === "Merchant" && (
                 <button
@@ -580,7 +580,7 @@ export function DailyReportAdminPanel() {
                   disabled={exporting}
                   className="rounded-full bg-[#ffb81c] px-5 py-2.5 text-xs font-semibold text-[#1c2b3a] hover:bg-[#f2a900] disabled:opacity-50"
                 >
-                  {exporting ? "Mengekspor…" : "Rekap Merchant DTD + MTD"}
+                  {exporting ? "Exporting…" : "Merchant Recap DTD + MTD"}
                 </button>
               )}
             </div>
@@ -636,14 +636,14 @@ export function DailyReportAdminPanel() {
           {previewMode === "raw" && (
             <RawExcelPreview
               title={
-                jenisProduk ? `Preview Data ${jenisProduk}` : "Preview Data hasil filter"
+                jenisProduk ? `Preview Data ${jenisProduk}` : "Preview Filtered Data"
               }
               records={reports}
             />
           )}
           {previewMode === "all" && (
             <RawExcelPreview
-              title="Preview Data semua produk"
+              title="Preview All Product Data"
               records={allProductReports}
             />
           )}
@@ -665,7 +665,7 @@ export function DailyReportAdminPanel() {
           )}
           <details className="rounded-[24px] bg-white p-5 shadow-[0_10px_40px_rgba(0,61,121,0.08)]">
             <summary className="cursor-pointer font-semibold text-[#003d79]">
-              Daftar Report Cabang
+              Branch Report List
             </summary>
             <div className="mt-4 space-y-5">
               {reports.map((report) => {
@@ -730,7 +730,7 @@ export function DailyReportAdminPanel() {
                             />
                           ) : (
                             <div className="flex aspect-[4/3] items-center justify-center px-4 text-center text-sm font-semibold text-[#003d79]">
-                              Buka file
+                              Open File
                             </div>
                           )}
                           <p className="truncate px-3 py-2 text-xs text-[#5a6b7c] group-hover:text-[#003d79]">

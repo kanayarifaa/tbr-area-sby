@@ -74,7 +74,7 @@ export default function Home() {
           <details className="relative">
             <summary className="flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-full bg-white/15 text-2xl leading-none text-white ring-1 ring-white/30 backdrop-blur-sm transition hover:bg-white/25 [&::-webkit-details-marker]:hidden">
               <span aria-hidden="true">⋯</span>
-              <span className="sr-only">Buka menu</span>
+              <span className="sr-only">Open menu</span>
             </summary>
             <div className="absolute right-0 z-10 mt-2 min-w-44 overflow-hidden rounded-2xl bg-white p-1.5 text-sm shadow-[0_12px_30px_rgba(0,0,0,0.2)] ring-1 ring-[#d9e2f3]">
               <Link

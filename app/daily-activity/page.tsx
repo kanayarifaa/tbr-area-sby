@@ -20,7 +20,7 @@ const ACTIONS = [
   {
     href: "/posisi-cabang",
     number: "02",
-    title: "Posisi Cabang",
+    title: "Branch Position",
     description: "Lihat posisi cabangmu di sini.",
     accent: "from-[#2bb0c7] to-[#003d79]",
     chip: "Merchant",
@@ -28,10 +28,10 @@ const ACTIONS = [
   {
     href: "/dokumentasi",
     number: "03",
-    title: "Dokumentasi",
-    description: "Lihat foto aktivitas cabangmu di sini.",
+    title: "Documentation",
+    description: "Lihat dokumentasi rekap kunjungan cabangmu di sini.",
     accent: "from-[#ffb81c] to-[#c47a00]",
-    chip: "Galeri",
+    chip: "Gallery",
   },
 ] as const;
 
@@ -62,7 +62,7 @@ export default function DailyActivityPage() {
             href="/"
             className="text-xs font-semibold tracking-wide text-[#007dff] uppercase"
           >
-            ← Beranda
+            ← Home
           </Link>
         </div>
 

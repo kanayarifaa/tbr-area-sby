@@ -25,6 +25,8 @@ export type LayoutFamilyId =
 export type SlideRole = "single" | "cover" | "recap" | "closing";
 
 export type PosterShot = {
+  /** Stable identity for crop persistence across add/remove/reflow */
+  id?: string;
   url: string;
   time?: string;
 };

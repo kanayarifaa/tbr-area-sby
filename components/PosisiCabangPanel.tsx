@@ -63,14 +63,17 @@ export function PosisiCabangPanel() {
           ← Daily Report Activity
         </Link>
         <h1 className="mt-3 font-[family-name:var(--font-display)] text-3xl font-semibold tracking-tight text-[#003d79] sm:text-4xl">
-          Posisi Cabang
+          Branch Position
         </h1>
+        <p className="mt-2 text-sm text-[#5f6f7f]">
+          Lihat rekap posisi merchant cabang berdasarkan tanggal.
+        </p>
       </div>
 
       <section className="rounded-[24px] bg-white p-5 shadow-[0_10px_40px_rgba(0,61,121,0.08)] sm:p-6">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <label className="block text-xs font-semibold text-[#5f6f7f]">
-            Tanggal
+            Date
             <input
               type="date"
               value={tanggal}
@@ -83,7 +86,7 @@ export function PosisiCabangPanel() {
             />
           </label>
           <label className="block text-xs font-semibold text-[#5f6f7f]">
-            Cabang
+            Branch
             <select
               value={kodeCabang}
               onChange={(e) => {
@@ -92,7 +95,7 @@ export function PosisiCabangPanel() {
               }}
               className="mt-1.5 w-full rounded-xl border border-[#d9e2f3] bg-[#f7fafc] px-3 py-2.5 text-sm text-[#1c2b3a] outline-none focus:border-[#007dff]"
             >
-              <option value="">Semua cabang</option>
+              <option value="">All branches</option>
               {BRANCH_CODES.map((code) => (
                 <option key={code} value={code}>
                   {code} · {BRANCH_INFO[code]?.name || code}
@@ -107,7 +110,7 @@ export function PosisiCabangPanel() {
               disabled={pending}
               className="w-full rounded-xl bg-[#007dff] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0066d6] disabled:opacity-60"
             >
-              {pending ? "Memuat…" : "Tampilkan"}
+              {pending ? "Memuat…" : "Show"}
             </button>
           </div>
         </div>
@@ -123,7 +126,7 @@ export function PosisiCabangPanel() {
           rows={data.rows}
           tanggalDari={data.tanggalDari}
           tanggalSampai={data.tanggalSampai}
-          title={`Rekap Posisi Cabang per ${formatDateLongId(data.tanggalSampai)}`}
+          title={`Branch Position Recap · ${formatDateLongId(data.tanggalSampai)}`}
         />
       )}
 
@@ -133,7 +136,7 @@ export function PosisiCabangPanel() {
             Belum ada data ditampilkan
           </p>
           <p className="mt-2 text-sm text-[#7a8a99]">
-            Pilih tanggal dan cabang, lalu klik Tampilkan.
+            Pilih tanggal dan cabang, lalu klik Show.
           </p>
         </div>
       )}

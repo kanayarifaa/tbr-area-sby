@@ -144,7 +144,7 @@ export function InternalPasswordGate({
             disabled={checking}
             className="w-full rounded-full bg-[#007dff] px-6 py-3.5 text-sm font-semibold text-white hover:bg-[#006ae0] disabled:opacity-50"
           >
-            {checking ? "Memeriksa…" : "Masuk"}
+            {checking ? "Checking…" : "Sign In"}
           </button>
         </form>
       </section>

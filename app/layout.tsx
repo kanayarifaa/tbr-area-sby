@@ -55,7 +55,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 href="https://wa.me/6281927111103"
                 target="_blank"
                 rel="noreferrer"
-                aria-label="Hubungi via WhatsApp"
+                aria-label="Contact via WhatsApp"
                 className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-[#10b981] px-3 py-1.5 text-[10px] font-semibold text-white transition hover:bg-[#059669]"
               >
                 <svg

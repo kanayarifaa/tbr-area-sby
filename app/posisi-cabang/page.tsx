@@ -7,10 +7,21 @@ export const metadata: Metadata = {
     "Lihat rekap Merchant DTD dan MTD per cabang, sama dengan Excel admin.",
 };
 
-export default function PosisiCabangPage() {
+type PageProps = {
+  searchParams?: Promise<{
+    kodeCabang?: string;
+    tanggal?: string;
+  }>;
+};
+
+export default async function PosisiCabangPage({ searchParams }: PageProps) {
+  const params = (await searchParams) || {};
   return (
     <div className="min-h-full bg-[#e8eef5]">
-      <PosisiCabangPanel />
+      <PosisiCabangPanel
+        initialKodeCabang={params.kodeCabang?.trim() || ""}
+        initialTanggal={params.tanggal?.trim() || ""}
+      />
     </div>
   );
 }

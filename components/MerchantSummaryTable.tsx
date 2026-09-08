@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { buildMerchantSummaryPreviewRows } from "@/lib/daily-report-excel";
 import type { DailyReportRecord } from "@/lib/daily-report-api";
 
@@ -35,13 +36,25 @@ export function MerchantSummaryTable({
   tanggalSampai,
   title = "Rekap Merchant DTD + MTD",
   subtitle,
+  highlightKodeCabang,
 }: {
   rows: MerchantSummaryRow[];
   tanggalDari: string;
   tanggalSampai: string;
   title?: string;
   subtitle?: string;
+  highlightKodeCabang?: string;
 }) {
+  const highlightRef = useRef<HTMLTableRowElement | null>(null);
+
+  useEffect(() => {
+    if (!highlightKodeCabang || !highlightRef.current) return;
+    highlightRef.current.scrollIntoView({
+      behavior: "smooth",
+      block: "center",
+    });
+  }, [highlightKodeCabang, rows]);
+
   const total = MERCHANT_SUMMARY_METRIC_KEYS.reduce(
     (result, key) => {
       result[key] = rows.reduce((sum, row) => sum + Number(row[key] || 0), 0);
@@ -194,29 +207,55 @@ export function MerchantSummaryTable({
             </tr>
           </thead>
           <tbody>
-            {rows.map((row) => (
-              <tr key={String(row["Kode Unit"])}>
-                <td className="sticky left-0 z-20 w-[72px] min-w-[72px] max-w-[72px] border-t border-[#d9e2f3] bg-white px-3 py-2 text-center">
-                  {row["Kode Unit"]}
-                </td>
-                <td className="sticky left-[72px] z-20 w-[220px] min-w-[220px] max-w-[220px] border-t border-[#d9e2f3] bg-white px-3 py-2 text-left whitespace-nowrap">
-                  {row.Cabang}
-                </td>
-                <td className="sticky left-[292px] z-20 w-[88px] min-w-[88px] max-w-[88px] border-t border-r border-[#d9e2f3] bg-white px-3 py-2 text-center shadow-[4px_0_8px_rgba(0,61,121,0.08)]">
-                  {row["Kelas Cabang"]}
-                </td>
-                {MERCHANT_SUMMARY_METRIC_KEYS.map((key, index) => (
+            {rows.map((row) => {
+              const unit = String(row["Kode Unit"]);
+              const highlighted =
+                Boolean(highlightKodeCabang) &&
+                unit === String(highlightKodeCabang);
+              const cellBg = highlighted ? "bg-[#d7ebfb]" : "bg-white";
+              return (
+                <tr
+                  key={unit}
+                  ref={highlighted ? highlightRef : undefined}
+                  data-branch-code={unit}
+                  className={highlighted ? "ring-2 ring-inset ring-[#007dff]" : undefined}
+                >
                   <td
-                    key={key}
-                    className={`border-t border-[#d9e2f3] px-3 py-2 text-center ${
-                      index < 6 ? "bg-[#f5f8fc]" : "bg-[#fffaf0]"
+                    className={`sticky left-0 z-20 w-[72px] min-w-[72px] max-w-[72px] border-t border-[#d9e2f3] px-3 py-2 text-center font-semibold ${cellBg} ${
+                      highlighted ? "text-[#003d79]" : ""
                     }`}
                   >
-                    {row[key]}
+                    {row["Kode Unit"]}
                   </td>
-                ))}
-              </tr>
-            ))}
+                  <td
+                    className={`sticky left-[72px] z-20 w-[220px] min-w-[220px] max-w-[220px] border-t border-[#d9e2f3] px-3 py-2 text-left whitespace-nowrap font-semibold ${cellBg} ${
+                      highlighted ? "text-[#003d79]" : ""
+                    }`}
+                  >
+                    {row.Cabang}
+                  </td>
+                  <td
+                    className={`sticky left-[292px] z-20 w-[88px] min-w-[88px] max-w-[88px] border-t border-r border-[#d9e2f3] px-3 py-2 text-center shadow-[4px_0_8px_rgba(0,61,121,0.08)] ${cellBg}`}
+                  >
+                    {row["Kelas Cabang"]}
+                  </td>
+                  {MERCHANT_SUMMARY_METRIC_KEYS.map((key, index) => (
+                    <td
+                      key={key}
+                      className={`border-t border-[#d9e2f3] px-3 py-2 text-center ${
+                        highlighted
+                          ? "bg-[#e8f3ff]"
+                          : index < 6
+                            ? "bg-[#f5f8fc]"
+                            : "bg-[#fffaf0]"
+                      }`}
+                    >
+                      {row[key]}
+                    </td>
+                  ))}
+                </tr>
+              );
+            })}
             <tr>
               <td className="sticky left-0 z-20 w-[72px] min-w-[72px] max-w-[72px] border-t-2 border-[#b88600] bg-[#FFC000] px-3 py-2 text-center font-bold">
                 142

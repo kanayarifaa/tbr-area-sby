@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { BRANCH_INFO } from "@/lib/daily-report-branches";
 import type {
   DokumentasiBranchSummary,
   DokumentasiStoryItem,
@@ -22,6 +23,11 @@ type DetailResponse = {
   error?: string;
 };
 
+type Props = {
+  initialKodeCabang?: string;
+  initialTanggal?: string;
+};
+
 function toShots(stories: DokumentasiStoryItem[]): PosterShot[] {
   const shots: PosterShot[] = [];
   for (const s of stories) {
@@ -32,8 +38,13 @@ function toShots(stories: DokumentasiStoryItem[]): PosterShot[] {
   return shots;
 }
 
-export function DokumentasiGallery() {
-  const [tanggal, setTanggal] = useState(todayISODate);
+export function DokumentasiGallery({
+  initialKodeCabang = "",
+  initialTanggal = "",
+}: Props) {
+  const [tanggal, setTanggal] = useState(
+    () => initialTanggal || todayISODate(),
+  );
   const [branches, setBranches] = useState<DokumentasiBranchSummary[]>([]);
   const [selected, setSelected] = useState<DokumentasiBranchSummary | null>(
     null,
@@ -41,6 +52,30 @@ export function DokumentasiGallery() {
   const [shots, setShots] = useState<PosterShot[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const autoOpened = useRef(false);
+
+  function openBranch(branch: DokumentasiBranchSummary, date = tanggal) {
+    setError(null);
+    setSelected(branch);
+    setShots([]);
+    startTransition(async () => {
+      try {
+        const params = new URLSearchParams({
+          tanggal: date,
+          tanggalDari: date,
+          tanggalSampai: date,
+          kodeCabang: branch.kodeCabang,
+        });
+        const res = await fetch(`/api/dokumentasi?${params}`);
+        const json = (await res.json()) as DetailResponse;
+        if (!res.ok) throw new Error(json.error || "Gagal memuat data cabang.");
+        setShots(toShots(json.stories || []));
+      } catch (e) {
+        setShots([]);
+        setError(e instanceof Error ? e.message : "Gagal memuat data cabang.");
+      }
+    });
+  }
 
   function loadBranches(date = tanggal) {
     setError(null);
@@ -61,31 +96,41 @@ export function DokumentasiGallery() {
     });
   }
 
-  function openBranch(branch: DokumentasiBranchSummary) {
-    setError(null);
-    setSelected(branch);
-    setShots([]);
+  useEffect(() => {
+    const date = initialTanggal || todayISODate();
+    setTanggal(date);
+
     startTransition(async () => {
       try {
-        const params = new URLSearchParams({
-          tanggal,
-          tanggalDari: tanggal,
-          tanggalSampai: tanggal,
-          kodeCabang: branch.kodeCabang,
-        });
-        const res = await fetch(`/api/dokumentasi?${params}`);
-        const json = (await res.json()) as DetailResponse;
-        if (!res.ok) throw new Error(json.error || "Gagal memuat data cabang.");
-        setShots(toShots(json.stories || []));
+        const res = await fetch(
+          `/api/dokumentasi?tanggal=${encodeURIComponent(date)}`,
+        );
+        const json = (await res.json()) as ListResponse;
+        if (!res.ok) throw new Error(json.error || "Gagal memuat data.");
+        const list = json.branches || [];
+        setBranches(list);
+
+        if (initialKodeCabang && !autoOpened.current) {
+          autoOpened.current = true;
+          const found =
+            list.find((b) => b.kodeCabang === initialKodeCabang) ||
+            ({
+              kodeCabang: initialKodeCabang,
+              name:
+                BRANCH_INFO[initialKodeCabang]?.name || initialKodeCabang,
+              className: BRANCH_INFO[initialKodeCabang]?.className || "—",
+              reportCount: 0,
+              photoCount: 0,
+              coverUrl: null,
+              products: [],
+            } satisfies DokumentasiBranchSummary);
+          openBranch(found, date);
+        }
       } catch (e) {
-        setShots([]);
-        setError(e instanceof Error ? e.message : "Gagal memuat data cabang.");
+        setBranches([]);
+        setError(e instanceof Error ? e.message : "Gagal memuat data.");
       }
     });
-  }
-
-  useEffect(() => {
-    loadBranches();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

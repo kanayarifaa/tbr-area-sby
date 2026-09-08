@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import Link from "next/link";
 import {
   BRANCH_CODES,
   BUKTI_ACCEPT,
@@ -30,6 +31,7 @@ import {
   emptyPage1,
   emptyPebisnis,
   emptyTabungan,
+  type BranchCode,
   type DailyReportGiro,
   type DailyReportHasilAkuisisiTabungan,
   type DailyReportLivinNextG,
@@ -56,10 +58,20 @@ import {
   type SektorBidangUsaha,
   type TabunganActivity,
 } from "@/lib/daily-report";
+import { BRANCH_INFO } from "@/lib/daily-report-branches";
+import { formatDateLongId } from "@/lib/daily-report-view";
 import {
   isSupabaseNotConfiguredError,
   saveLocalReport,
 } from "@/lib/daily-report-local-store";
+
+type SubmissionSummary = {
+  kodeCabang: string;
+  branchName: string;
+  tanggalKunjungan: string;
+  jenisProduk: string;
+  photoPreviewUrls: string[];
+};
 
 function FieldNote({ children }: { children: ReactNode }) {
   return <p className="mt-1.5 text-xs leading-relaxed text-[#7a8a99]">{children}</p>;
@@ -124,10 +136,39 @@ export function DailyReportForm() {
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [savedLocally, setSavedLocally] = useState(false);
+  const [lastSubmission, setLastSubmission] =
+    useState<SubmissionSummary | null>(null);
+
+  function captureSubmission() {
+    const previews = buktiFiles
+      .slice(0, 4)
+      .map((file) => URL.createObjectURL(file));
+    setLastSubmission({
+      kodeCabang: page1.kodeCabang,
+      branchName:
+        BRANCH_INFO[page1.kodeCabang]?.name || page1.kodeCabang || "—",
+      tanggalKunjungan: page1.tanggalKunjungan,
+      jenisProduk: page1.jenisProduk || "—",
+      photoPreviewUrls: previews,
+    });
+  }
 
   function clearForm() {
+    const keepBranch = (lastSubmission?.kodeCabang ||
+      page1.kodeCabang) as BranchCode | "";
+    const keepDate =
+      lastSubmission?.tanggalKunjungan || page1.tanggalKunjungan;
+
+    lastSubmission?.photoPreviewUrls.forEach((url) => {
+      URL.revokeObjectURL(url);
+    });
+
     setStep("page1");
-    setPage1(emptyPage1());
+    setPage1({
+      ...emptyPage1(),
+      kodeCabang: keepBranch,
+      tanggalKunjungan: keepDate || emptyPage1().tanggalKunjungan,
+    });
     setTabungan(emptyTabungan());
     setHasilAkuisisi(emptyHasilAkuisisiTabungan());
     setGiro(emptyGiro());
@@ -140,6 +181,7 @@ export function DailyReportForm() {
     setError(null);
     setSubmitting(false);
     setSavedLocally(false);
+    setLastSubmission(null);
   }
 
   async function onSubmit() {
@@ -213,6 +255,7 @@ export function DailyReportForm() {
           buktiFiles,
         });
         setSavedLocally(true);
+        captureSubmission();
         setStep("done");
         return;
       }
@@ -264,6 +307,7 @@ export function DailyReportForm() {
       }
 
       setSavedLocally(false);
+      captureSubmission();
       setStep("done");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Gagal mengirim report.");
@@ -1729,27 +1773,124 @@ export function DailyReportForm() {
 
           {/* DONE */}
           {step === "done" && (
-            <div className="space-y-4">
-              <p className="rounded-2xl bg-[#e8f7ee] px-4 py-4 text-sm leading-relaxed text-[#166534]">
-                Report <strong>{page1.jenisProduk}</strong> berhasil dikirim.
-                Terima kasih.
+            <div className="space-y-5">
+              <div className="rounded-2xl bg-[#e8f7ee] px-4 py-4">
+                <p className="text-sm font-semibold text-[#166534]">
+                  ✓ Report {lastSubmission?.jenisProduk || page1.jenisProduk}{" "}
+                  berhasil dikirim.
+                </p>
+                <p className="mt-1.5 text-sm leading-relaxed text-[#166534]/90">
+                  Data dan dokumentasi telah tersimpan. Kamu dapat langsung
+                  melihat posisi cabang atau dokumentasi yang telah dikirim.
+                </p>
                 {savedLocally && (
-                  <>
-                    {" "}
-                    <span className="text-[#92400e]">
-                      (Mode sementara: tersimpan di browser ini sampai Supabase
-                      aktif.)
-                    </span>
-                  </>
+                  <p className="mt-2 text-xs text-[#92400e]">
+                    Mode sementara: tersimpan di browser ini sampai Supabase
+                    aktif.
+                  </p>
                 )}
-              </p>
-              <button
-                type="button"
-                onClick={clearForm}
-                className="rounded-full bg-[#007dff] px-8 py-3.5 text-sm font-semibold text-white shadow-[0_8px_20px_rgba(0,125,255,0.28)] hover:bg-[#006ae0]"
-              >
-                New Report
-              </button>
+              </div>
+
+              <div className="rounded-2xl bg-[#f7fafc] px-4 py-4 ring-1 ring-[#e4e9ef]">
+                <dl className="grid gap-3 text-sm sm:grid-cols-3">
+                  <div>
+                    <dt className="text-xs font-semibold tracking-wide text-[#7a8a99] uppercase">
+                      Branch
+                    </dt>
+                    <dd className="mt-1 font-semibold text-[#1c2b3a]">
+                      {lastSubmission?.branchName ||
+                        BRANCH_INFO[page1.kodeCabang]?.name ||
+                        page1.kodeCabang ||
+                        "—"}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs font-semibold tracking-wide text-[#7a8a99] uppercase">
+                      Date
+                    </dt>
+                    <dd className="mt-1 font-semibold text-[#1c2b3a]">
+                      {formatDateLongId(
+                        lastSubmission?.tanggalKunjungan ||
+                          page1.tanggalKunjungan,
+                      )}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs font-semibold tracking-wide text-[#7a8a99] uppercase">
+                      Activity
+                    </dt>
+                    <dd className="mt-1 font-semibold text-[#1c2b3a]">
+                      {lastSubmission?.jenisProduk || page1.jenisProduk || "—"}
+                    </dd>
+                  </div>
+                </dl>
+              </div>
+
+              {lastSubmission && lastSubmission.photoPreviewUrls.length > 0 && (
+                <div>
+                  <p className="text-xs font-semibold tracking-wide text-[#7a8a99] uppercase">
+                    Dokumentasi yang baru dikirim
+                  </p>
+                  <div className="mt-2 flex gap-2 overflow-x-auto pb-1">
+                    {lastSubmission.photoPreviewUrls.map((url) => (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        key={url}
+                        src={url}
+                        alt=""
+                        className="h-16 w-16 shrink-0 rounded-xl object-cover ring-1 ring-[#d9e2f3]"
+                      />
+                    ))}
+                  </div>
+                  <Link
+                    href={`/dokumentasi?kodeCabang=${encodeURIComponent(
+                      lastSubmission.kodeCabang,
+                    )}&tanggal=${encodeURIComponent(
+                      lastSubmission.tanggalKunjungan,
+                    )}`}
+                    className="mt-2 inline-block text-xs font-semibold text-[#007dff] hover:underline"
+                  >
+                    View All Documentation →
+                  </Link>
+                </div>
+              )}
+
+              <div>
+                <p className="text-sm font-semibold text-[#1c2b3a]">
+                  What would you like to do next?
+                </p>
+                <div className="mt-3 flex flex-col gap-2.5">
+                  <Link
+                    href={`/posisi-cabang?kodeCabang=${encodeURIComponent(
+                      lastSubmission?.kodeCabang || page1.kodeCabang,
+                    )}&tanggal=${encodeURIComponent(
+                      lastSubmission?.tanggalKunjungan ||
+                        page1.tanggalKunjungan,
+                    )}`}
+                    className="inline-flex items-center justify-center rounded-full bg-[#007dff] px-8 py-3.5 text-sm font-semibold text-white shadow-[0_8px_20px_rgba(0,125,255,0.28)] hover:bg-[#006ae0]"
+                  >
+                    View Branch Position
+                  </Link>
+                  <Link
+                    href={`/dokumentasi?kodeCabang=${encodeURIComponent(
+                      lastSubmission?.kodeCabang || page1.kodeCabang,
+                    )}&tanggal=${encodeURIComponent(
+                      lastSubmission?.tanggalKunjungan ||
+                        page1.tanggalKunjungan,
+                    )}`}
+                    className="inline-flex items-center justify-center rounded-full bg-white px-8 py-3.5 text-sm font-semibold text-[#003d79] ring-1 ring-[#d9e2f3] hover:bg-[#f7fafc]"
+                  >
+                    View Documentation
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={clearForm}
+                    className="inline-flex items-center justify-center rounded-full px-8 py-3 text-sm font-semibold text-[#007dff] hover:bg-[#eef7ff]"
+                  >
+                    + New Report
+                  </button>
+                </div>
+              </div>
             </div>
           )}
 

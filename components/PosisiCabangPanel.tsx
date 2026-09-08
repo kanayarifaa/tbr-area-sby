@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { BRANCH_CODES } from "@/lib/daily-report";
 import { BRANCH_INFO } from "@/lib/daily-report-branches";
@@ -20,15 +20,28 @@ type PosisiResponse = {
   error?: string;
 };
 
-export function PosisiCabangPanel() {
-  const [tanggal, setTanggal] = useState(todayISODate);
-  const [kodeCabang, setKodeCabang] = useState("");
+type Props = {
+  initialKodeCabang?: string;
+  initialTanggal?: string;
+};
+
+export function PosisiCabangPanel({
+  initialKodeCabang = "",
+  initialTanggal = "",
+}: Props) {
+  const [tanggal, setTanggal] = useState(
+    () => initialTanggal || todayISODate(),
+  );
+  const [kodeCabang, setKodeCabang] = useState(initialKodeCabang);
   const [data, setData] = useState<PosisiResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const autoLoaded = useRef(false);
 
-  function load() {
-    if (!tanggal) {
+  function load(opts?: { tanggal?: string; kodeCabang?: string }) {
+    const tgl = opts?.tanggal ?? tanggal;
+    const kode = opts?.kodeCabang ?? kodeCabang;
+    if (!tgl) {
       setError("Pilih tanggal terlebih dahulu.");
       return;
     }
@@ -36,12 +49,11 @@ export function PosisiCabangPanel() {
     setError(null);
     startTransition(async () => {
       try {
-        // DTD = hari yang dipilih; MTD di API = tanggal 1 s.d. hari tersebut
         const params = new URLSearchParams({
-          tanggalDari: tanggal,
-          tanggalSampai: tanggal,
+          tanggalDari: tgl,
+          tanggalSampai: tgl,
         });
-        if (kodeCabang) params.set("kodeCabang", kodeCabang);
+        if (kode) params.set("kodeCabang", kode);
         const res = await fetch(`/api/daily-report/posisi?${params}`);
         const json = (await res.json()) as PosisiResponse;
         if (!res.ok) throw new Error(json.error || "Gagal memuat rekap.");
@@ -52,6 +64,21 @@ export function PosisiCabangPanel() {
       }
     });
   }
+
+  useEffect(() => {
+    if (autoLoaded.current) return;
+    if (!initialKodeCabang && !initialTanggal) return;
+    autoLoaded.current = true;
+    load({
+      tanggal: initialTanggal || todayISODate(),
+      kodeCabang: initialKodeCabang,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const focusedName = kodeCabang
+    ? BRANCH_INFO[kodeCabang]?.name || kodeCabang
+    : null;
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-5 pb-12 pt-8 sm:px-8">
@@ -68,6 +95,11 @@ export function PosisiCabangPanel() {
         <p className="mt-2 text-sm text-[#5f6f7f]">
           Lihat rekap posisi merchant cabang berdasarkan tanggal.
         </p>
+        {focusedName ? (
+          <p className="mt-2 rounded-2xl bg-[#eef7ff] px-4 py-3 text-sm text-[#003d79]">
+            Menampilkan posisi untuk <strong>{focusedName}</strong>.
+          </p>
+        ) : null}
       </div>
 
       <section className="rounded-[24px] bg-white p-5 shadow-[0_10px_40px_rgba(0,61,121,0.08)] sm:p-6">
@@ -106,7 +138,7 @@ export function PosisiCabangPanel() {
           <div className="flex items-end">
             <button
               type="button"
-              onClick={load}
+              onClick={() => load()}
               disabled={pending}
               className="w-full rounded-xl bg-[#007dff] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0066d6] disabled:opacity-60"
             >
@@ -127,6 +159,7 @@ export function PosisiCabangPanel() {
           tanggalDari={data.tanggalDari}
           tanggalSampai={data.tanggalSampai}
           title={`Branch Position Recap · ${formatDateLongId(data.tanggalSampai)}`}
+          highlightKodeCabang={kodeCabang || undefined}
         />
       )}
 

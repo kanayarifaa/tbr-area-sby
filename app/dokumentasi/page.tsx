@@ -7,10 +7,21 @@ export const metadata: Metadata = {
     "Buat poster Merchant Activity dari foto aktivitas harian cabang Area Surabaya Pemuda.",
 };
 
-export default function DokumentasiPage() {
+type PageProps = {
+  searchParams?: Promise<{
+    kodeCabang?: string;
+    tanggal?: string;
+  }>;
+};
+
+export default async function DokumentasiPage({ searchParams }: PageProps) {
+  const params = (await searchParams) || {};
   return (
     <div className="min-h-full bg-[#e8eef5]">
-      <DokumentasiGallery />
+      <DokumentasiGallery
+        initialKodeCabang={params.kodeCabang?.trim() || ""}
+        initialTanggal={params.tanggal?.trim() || ""}
+      />
     </div>
   );
 }

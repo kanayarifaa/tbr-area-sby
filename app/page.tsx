@@ -3,9 +3,9 @@ import Link from "next/link";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "livin' merchant — by mandiri",
+  title: "Area Surabaya Pemuda — Transaction & Funding",
   description:
-    "Portal tools Livin Merchant by Mandiri. Mulai dari QRIS Merchant Rename Tool.",
+    "Portal Area Surabaya Pemuda untuk Daily Report Activity cabang.",
 };
 
 function LivinSplash() {
@@ -52,7 +52,7 @@ function LivinSplash() {
 export default function Home() {
   return (
     <div className="relative min-h-full overflow-hidden bg-[#e8eef5]">
-      <section className="relative isolate min-h-[70vh] overflow-hidden sm:min-h-[78vh]">
+      <section className="relative isolate min-h-[58vh] overflow-hidden sm:min-h-[62vh]">
         <LivinSplash />
         <div
           aria-hidden="true"
@@ -78,10 +78,10 @@ export default function Home() {
             </summary>
             <div className="absolute right-0 z-10 mt-2 min-w-44 overflow-hidden rounded-2xl bg-white p-1.5 text-sm shadow-[0_12px_30px_rgba(0,0,0,0.2)] ring-1 ring-[#d9e2f3]">
               <Link
-                href="/daily-report"
+                href="/daily-activity"
                 className="block rounded-xl px-4 py-3 font-semibold text-[#003d79] transition hover:bg-[#eef7ff]"
               >
-                Daily Report
+                Daily Report Activity
               </Link>
               <Link
                 href="/admin"
@@ -93,86 +93,50 @@ export default function Home() {
           </details>
         </div>
 
-        <div className="relative mx-auto max-w-5xl px-5 pb-24 pt-10 text-white sm:px-8 sm:pb-28 sm:pt-16">
-          <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 ring-1 ring-white/20 backdrop-blur-sm">
-            <span className="h-2 w-2 rounded-full bg-[#ffb81c]" />
-            <p className="font-[family-name:var(--font-display)] text-xs font-semibold tracking-[0.16em] uppercase">
-              Area Surabaya Pemuda
-            </p>
-          </div>
-          <h1 className="mt-5 max-w-xl font-[family-name:var(--font-display)] text-4xl font-semibold leading-[1.06] tracking-tight sm:text-5xl lg:text-[3.4rem]">
+        <div className="relative mx-auto max-w-5xl px-5 pb-20 pt-8 text-white sm:px-8 sm:pb-24 sm:pt-12">
+          <p className="font-[family-name:var(--font-display)] text-sm font-semibold tracking-[0.18em] text-white/85 uppercase">
+            Area Surabaya Pemuda
+          </p>
+          <h1 className="mt-4 max-w-2xl font-[family-name:var(--font-display)] text-4xl font-semibold leading-[1.06] tracking-tight sm:text-5xl">
             Transaction &amp;{" "}
             <span className="bg-gradient-to-r from-[#ffb81c] to-[#ffe08a] bg-clip-text text-transparent">
               Funding
-            </span>{" "}
-            Tools
+            </span>
           </h1>
-          <p className="mt-5 max-w-md text-base leading-relaxed text-white/85 sm:text-lg">
-            A centralized workspace for daily transaction and funding
-            activities across branch teams.
+          <p className="mt-4 max-w-md text-base leading-relaxed text-white/85">
+            Platform terpadu untuk pelaporan aktivitas harian, pemantauan posisi
+            cabang, dan dokumentasi kegiatan Area Surabaya Pemuda.
           </p>
         </div>
       </section>
 
-      <section className="relative mx-auto -mt-14 max-w-5xl px-5 pb-8 sm:-mt-16 sm:px-8">
+      <section className="relative mx-auto -mt-14 max-w-5xl px-5 pb-10 sm:-mt-16 sm:px-8">
         <Link
-          href="/daily-report"
+          href="/daily-activity"
           className="group relative block overflow-hidden rounded-[24px] bg-white p-6 shadow-[0_10px_40px_rgba(0,61,121,0.08)] transition hover:-translate-y-0.5 hover:shadow-[0_16px_44px_rgba(0,61,121,0.12)] sm:p-8"
         >
           <div
-            aria-hidden="true"
+            aria-hidden
             className="absolute -right-16 -top-20 h-56 w-56 rounded-full bg-[#d7ebfb] opacity-60 blur-3xl transition duration-500 group-hover:scale-110"
           />
           <div className="relative flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <p className="text-xs font-semibold tracking-wide text-[#4eb0e5] uppercase">
-                Untuk PIC
+                Area Surabaya Pemuda
               </p>
-              <h2 className="mt-2 font-[family-name:var(--font-display)] text-2xl font-semibold text-[#1c2b3a]">
-                Report Daily Activity
+              <h2 className="mt-2 font-[family-name:var(--font-display)] text-2xl font-semibold text-[#1c2b3a] sm:text-3xl">
+                Daily Report Activity
               </h2>
               <p className="mt-2 max-w-xl text-sm leading-relaxed text-[#7a8a99]">
-                Isi laporan kunjungan harian cabang di sini.
+                Akses pelaporan, posisi cabang, dan dokumentasi aktivitas harian.
               </p>
-              <div className="mt-5 flex flex-wrap gap-2">
-                <span className="rounded-full bg-[#eef7ff] px-3 py-1.5 text-[11px] font-semibold text-[#007dff]">
-                  Branch reporting
-                </span>
-                <span className="rounded-full bg-[#eef7ff] px-3 py-1.5 text-[11px] font-semibold text-[#007dff]">
-                  Field activity
-                </span>
-                <span className="rounded-full bg-[#eef7ff] px-3 py-1.5 text-[11px] font-semibold text-[#007dff]">
-                  Documentation
-                </span>
-              </div>
             </div>
-            <div className="flex shrink-0 items-center gap-3">
-              <div
-                aria-hidden="true"
-                className="hidden w-32 rounded-2xl bg-gradient-to-br from-[#007dff] to-[#003d79] p-4 text-white shadow-[0_10px_24px_rgba(0,61,121,0.2)] sm:block"
-              >
-                <p className="text-[9px] font-semibold tracking-[0.16em] text-white/65 uppercase">
-                  Workspace
-                </p>
-                <p className="mt-3 text-3xl font-semibold leading-none">01</p>
-                <p className="mt-1 text-[10px] text-white/75">
-                  branch activity
-                </p>
-                <div className="mt-4 flex items-end gap-1">
-                  <span className="h-2 w-2 rounded-full bg-[#ffb81c]" />
-                  <span className="h-3 w-2 rounded-full bg-[#ffb81c]/80" />
-                  <span className="h-5 w-2 rounded-full bg-[#ffb81c]/60" />
-                  <span className="h-4 w-2 rounded-full bg-white/70" />
-                </div>
-              </div>
-              <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[#d7ebfb] text-lg font-bold text-[#007dff] transition group-hover:bg-[#007dff] group-hover:text-white">
-                →
-              </span>
-            </div>
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#d7ebfb] text-lg font-bold text-[#007dff] transition group-hover:bg-[#007dff] group-hover:text-white">
+              →
+            </span>
           </div>
         </Link>
       </section>
-
     </div>
   );
 }

@@ -4,9 +4,9 @@ import type { Metadata } from "next";
 import { DailyReportForm } from "@/components/DailyReportForm";
 
 export const metadata: Metadata = {
-  title: "Report Daily Activity — livin' merchant",
+  title: "Branch Reporting — Daily Activity",
   description:
-    "Report activity harian terkait akuisisi/kunjungan all product Dana.",
+    "Isi laporan kunjungan dan akuisisi harian cabang Area Surabaya Pemuda.",
 };
 
 function LivinSplash() {
@@ -73,13 +73,13 @@ export default function DailyReportPage() {
 
         <div className="relative mx-auto max-w-5xl px-5 pb-14 pt-6 text-white sm:px-8 sm:pb-16">
           <p className="font-[family-name:var(--font-display)] text-sm font-semibold tracking-[0.18em] text-white/85">
-            Livin&apos; Merchant by Mandiri
+            Area Surabaya Pemuda
           </p>
           <h1 className="mt-3 max-w-xl font-[family-name:var(--font-display)] text-3xl font-semibold leading-[1.08] tracking-tight sm:text-4xl">
-            Report Daily Activity
+            Branch Reporting
           </h1>
           <p className="mt-3 max-w-md text-sm leading-relaxed text-white/85 sm:text-base">
-            Isi laporan kunjungan harian, lalu lanjut ke halaman berikutnya.
+            Isi laporan aktivitas harian kunjungan cabang.
           </p>
         </div>
       </section>

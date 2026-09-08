@@ -14,9 +14,9 @@ const outfit = Outfit({
 });
 
 export const metadata: Metadata = {
-  title: "livin' merchant — QRIS Rename",
+  title: "Area Surabaya Pemuda — Transaction & Funding",
   description:
-    "Ganti nama QRIS Livin Merchant by Mandiri. Upload poster, ubah nama, unduh QR baru.",
+    "Portal cabang: laporan harian, posisi Merchant, dan dokumentasi aktivitas.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -45,7 +45,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               </div>
             </div>
             <div className="text-[9px] leading-relaxed text-[#a0aab5] sm:text-right sm:text-[10px]">
-              <p>© 2026 Bank Mandiri · Alat bantu internal</p>
+              <p>© 2026 Bank Mandiri · Alat bantu internal Area Surabaya Pemuda</p>
               <a
                 href="https://wa.me/6281927111103"
                 target="_blank"

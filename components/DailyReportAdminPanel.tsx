@@ -4,12 +4,12 @@ import { useCallback, useEffect, useState } from "react";
 import type { DailyReportRecord } from "@/lib/daily-report-api";
 import { BRANCH_CODES, PRODUCT_TYPES } from "@/lib/daily-report";
 import {
-  buildMerchantSummaryPreviewRows,
   buildRawExcelPreviewRows,
   downloadCombinedExcelFromRecords,
   downloadMerchantSummaryExcelFromRecords,
   downloadProductExcelFromRecords,
 } from "@/lib/daily-report-excel";
+import { MerchantExcelPreview } from "@/components/MerchantSummaryTable";
 import {
   ADMIN_PASSWORD_HEADER,
   clearStoredAdminPassword,
@@ -54,21 +54,6 @@ function flattenReportPayload(
     return flattenReportPayload(child, prefix ? `${prefix} · ${key}` : key);
   });
 }
-
-const previewMetricKeys = [
-  "Peningkatan EDC Optimal",
-  "Penawaran Program EDC",
-  "Peningkatan USAK",
-  "Penawaran Program LVM",
-  "MTD EDC",
-  "MTD LVM",
-  "GMM Cakra EDC",
-  "Akuisisi Senator EDC",
-  "GMM Cakra LVM",
-  "Akuisisi Senator LVM",
-  "MTD Ekstensifikasi EDC",
-  "MTD Ekstensifikasi LVM",
-] as const;
 
 function RawExcelPreview({
   title,
@@ -130,223 +115,7 @@ function RawExcelPreview({
   );
 }
 
-function previewDate(date: string) {
-  if (!date) return "—";
-  return new Date(`${date}T00:00:00`).toLocaleDateString("id-ID", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
-}
-
 type PreviewMode = "raw" | "all" | "merchant-summary" | null;
-
-function MerchantExcelPreview({
-  dtdRecords,
-  mtdRecords,
-  tanggalDari,
-  tanggalSampai,
-  kodeCabang,
-}: {
-  dtdRecords: DailyReportRecord[];
-  mtdRecords: DailyReportRecord[];
-  tanggalDari: string;
-  tanggalSampai: string;
-  kodeCabang: string;
-}) {
-  const rows = buildMerchantSummaryPreviewRows(dtdRecords, mtdRecords, {
-    kodeCabang: kodeCabang || undefined,
-  });
-  const total = rows.reduce(
-    (result, row) => {
-      for (const key of previewMetricKeys) {
-        result[key] += Number(row[key] || 0);
-      }
-      return result;
-    },
-    Object.fromEntries(
-      previewMetricKeys.map((key) => [key, 0]),
-    ) as Record<(typeof previewMetricKeys)[number], number>,
-  );
-
-  return (
-    <section className="rounded-[24px] bg-white p-5 shadow-[0_10px_40px_rgba(0,61,121,0.08)] sm:p-7">
-      <div className="mb-4">
-        <h3 className="font-[family-name:var(--font-display)] text-xl font-semibold text-[#1c2b3a]">
-          Preview Excel Rekap Merchant
-        </h3>
-        <p className="mt-1 text-xs leading-relaxed text-[#7a8a99]">
-          Tampilan ini sama dengan struktur Excel. DTD:{" "}
-          {previewDate(tanggalDari)} — {previewDate(tanggalSampai)}. MTD:
-          tanggal 1 sampai tanggal akhir yang dipilih.
-        </p>
-      </div>
-
-      <div className="overflow-x-auto rounded-2xl border border-[#d9e2f3]">
-        <table className="min-w-[1280px] border-collapse text-xs">
-          <thead>
-            <tr>
-              <th
-                rowSpan={4}
-                className="bg-[#203864] px-3 py-3 text-center font-bold text-white"
-              >
-                Kode Unit
-              </th>
-              <th
-                rowSpan={4}
-                className="bg-[#203864] px-3 py-3 text-center font-bold text-white"
-              >
-                Cabang
-              </th>
-              <th
-                rowSpan={4}
-                className="bg-[#203864] px-3 py-3 text-center font-bold text-white"
-              >
-                Kelas Cabang
-              </th>
-              <th
-                colSpan={6}
-                className="bg-[#203864] px-3 py-3 text-center font-bold text-white"
-              >
-                Intensifikasi
-              </th>
-              <th
-                colSpan={6}
-                className="bg-[#FFD966] px-3 py-3 text-center font-bold text-black"
-              >
-                Ekstensifikasi
-              </th>
-            </tr>
-            <tr>
-              <th
-                colSpan={4}
-                className="bg-[#203864] px-3 py-2 text-center font-semibold text-white"
-              >
-                {tanggalDari && tanggalSampai
-                  ? `${previewDate(tanggalDari)} — ${previewDate(tanggalSampai)}`
-                  : "DTD"}
-              </th>
-              <th
-                colSpan={2}
-                className="bg-[#203864] px-3 py-2 text-center font-semibold text-white"
-              >
-                MTD
-              </th>
-              <th
-                colSpan={4}
-                className="bg-[#FFD966] px-3 py-2 text-center font-semibold text-black"
-              >
-                {tanggalDari && tanggalSampai
-                  ? `${previewDate(tanggalDari)} — ${previewDate(tanggalSampai)}`
-                  : "DTD"}
-              </th>
-              <th
-                colSpan={2}
-                className="bg-[#FFD966] px-3 py-2 text-center font-semibold text-black"
-              >
-                MTD
-              </th>
-            </tr>
-            <tr>
-              {[
-                "EDC",
-                "EDC",
-                "LVM",
-                "LVM",
-                "EDC",
-                "LVM",
-                "EDC",
-                "EDC",
-                "LVM",
-                "LVM",
-                "EDC",
-                "LVM",
-              ].map((label, index) => (
-                <th
-                  key={`${label}-${index}`}
-                  className={`px-3 py-2 text-center font-semibold ${
-                    index < 6
-                      ? "bg-[#203864] text-white"
-                      : "bg-[#FFD966] text-black"
-                  }`}
-                >
-                  {label}
-                </th>
-              ))}
-            </tr>
-            <tr>
-              <th className="bg-[#203864] px-3 py-2 text-center font-semibold text-white">
-                Peningkatan EDC Optimal
-              </th>
-              <th className="bg-[#203864] px-3 py-2 text-center font-semibold text-white">
-                Penawaran Program
-              </th>
-              <th className="bg-[#203864] px-3 py-2 text-center font-semibold text-white">
-                Peningkatan USAK
-              </th>
-              <th className="bg-[#203864] px-3 py-2 text-center font-semibold text-white">
-                Penawaran Program
-              </th>
-              <th className="bg-[#203864] px-3 py-2 text-center font-semibold text-white">
-                EDC
-              </th>
-              <th className="bg-[#203864] px-3 py-2 text-center font-semibold text-white">
-                LVM
-              </th>
-              <th className="bg-[#FFD966] px-3 py-2 text-center font-semibold text-black">
-                GMM CAKRA
-              </th>
-              <th className="bg-[#FFD966] px-3 py-2 text-center font-semibold text-black">
-                AKUISISI SENATOR
-              </th>
-              <th className="bg-[#FFD966] px-3 py-2 text-center font-semibold text-black">
-                GMM CAKRA
-              </th>
-              <th className="bg-[#FFD966] px-3 py-2 text-center font-semibold text-black">
-                AKUISISI SENATOR
-              </th>
-              <th className="bg-[#FFD966] px-3 py-2 text-center font-semibold text-black">
-                EDC
-              </th>
-              <th className="bg-[#FFD966] px-3 py-2 text-center font-semibold text-black">
-                LVM
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => (
-              <tr key={String(row["Kode Unit"])} className="border-t border-[#d9e2f3]">
-                <td className="px-3 py-2 text-center">{row["Kode Unit"]}</td>
-                <td className="whitespace-nowrap px-3 py-2">{row.Cabang}</td>
-                <td className="px-3 py-2 text-center">{row["Kelas Cabang"]}</td>
-                {previewMetricKeys.map((key, index) => (
-                  <td
-                    key={key}
-                    className={`px-3 py-2 text-center ${
-                      index < 6 ? "bg-[#f5f8fc]" : "bg-[#fffaf0]"
-                    }`}
-                  >
-                    {row[key]}
-                  </td>
-                ))}
-              </tr>
-            ))}
-            <tr className="border-t-2 border-[#b88600] bg-[#FFC000] font-bold">
-              <td className="px-3 py-2 text-center">142</td>
-              <td className="px-3 py-2">AREA SURABAYA PEMUDA</td>
-              <td className="px-3 py-2 text-center">A.1</td>
-              {previewMetricKeys.map((key) => (
-                <td key={key} className="px-3 py-2 text-center">
-                  {total[key]}
-                </td>
-              ))}
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-  );
-}
 
 export function DailyReportAdminPanel() {
   const [authenticated, setAuthenticated] = useState(false);

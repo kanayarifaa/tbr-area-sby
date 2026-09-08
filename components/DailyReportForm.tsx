@@ -363,10 +363,6 @@ export function DailyReportForm() {
       setError("Jenis Retensi wajib dipilih.");
       return;
     }
-    if (!merchantIntensifikasi.mid.trim()) {
-      setError("MID wajib diisi.");
-      return;
-    }
     setError(null);
     setStep("bukti-dokumentasi");
   }
@@ -382,10 +378,6 @@ export function DailyReportForm() {
     }
     if (!merchantEkstensifikasi.hasilKunjungan) {
       setError("Hasil Kunjungan wajib dipilih.");
-      return;
-    }
-    if (!merchantEkstensifikasi.midAtauRekening.trim()) {
-      setError("MID / NO REKENING (Jika Deal) wajib diisi.");
       return;
     }
     setError(null);
@@ -599,16 +591,16 @@ export function DailyReportForm() {
           {step === "page1" ? (
             <div className="mt-3 space-y-1.5 text-sm leading-relaxed text-white/90">
               <p>
-                Report Activity Harian yang dilakukan terkait akuisisi/kunjungan
-                all product Dana
+                Laporan aktivitas harian terkait akuisisi/kunjungan all product
+                Dana.
               </p>
               <p className="font-semibold text-[#ffb81c]">
-                Cut Off Time jam 19.00 WIB
+                Cut off pukul 19.00 WIB
               </p>
-              <p>Mohon untuk melakukan report sebelum jam tersebut</p>
+              <p>Mohon kirim report sebelum jam tersebut.</p>
               <p className="text-white/80">
-                *Notes : Jika report dilakukan setelah jam 18.00 WIB maka akan
-                tarikan hari berikutnya
+                *Jika dikirim setelah pukul 18.00 WIB, dapat masuk tarikan hari
+                berikutnya.
               </p>
             </div>
           ) : (
@@ -1169,7 +1161,7 @@ export function DailyReportForm() {
                   htmlFor="mid-intensifikasi"
                   className="text-sm font-semibold text-[#1c2b3a]"
                 >
-                  MID <span className="text-[#e11d48]">*</span>
+                  MID
                 </label>
                 <input
                   id="mid-intensifikasi"
@@ -1269,8 +1261,7 @@ export function DailyReportForm() {
                   htmlFor="mid-rekening-ekstensifikasi"
                   className="text-sm font-semibold text-[#1c2b3a]"
                 >
-                  MID / NO REKENING ( Jika Deal){" "}
-                  <span className="text-[#e11d48]">*</span>
+                  MID / NO REKENING ( Jika Deal)
                 </label>
                 <input
                   id="mid-rekening-ekstensifikasi"

@@ -1682,7 +1682,7 @@ export function DailyReportForm() {
             <div className="space-y-4">
               <p className="rounded-2xl bg-[#e8f7ee] px-4 py-4 text-sm leading-relaxed text-[#166534]">
                 Report <strong>{page1.jenisProduk}</strong> berhasil dikirim.
-                Terima kasih — data & foto sudah tersimpan untuk supervisor.
+                Terima kasih.
                 {savedLocally && (
                   <>
                     {" "}
@@ -1696,9 +1696,9 @@ export function DailyReportForm() {
               <button
                 type="button"
                 onClick={clearForm}
-                className="rounded-full bg-[#003d79] px-6 py-3 text-sm font-semibold text-white hover:bg-[#002f5c]"
+                className="rounded-full bg-[#007dff] px-8 py-3.5 text-sm font-semibold text-white shadow-[0_8px_20px_rgba(0,125,255,0.28)] hover:bg-[#006ae0]"
               >
-                Isi report lagi
+                Isi report baru
               </button>
             </div>
           )}
@@ -1723,9 +1723,10 @@ export function DailyReportForm() {
             </p>
           )}
 
+          {step !== "done" && (
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#e8eef5] pt-6">
             <div className="flex flex-wrap gap-3">
-              {step !== "page1" && step !== "done" && (
+              {step !== "page1" && (
                 <button
                   type="button"
                   onClick={goBack}
@@ -1852,26 +1853,16 @@ export function DailyReportForm() {
                   {submitting ? "Submitting…" : "Submit"}
                 </button>
               )}
-              {step === "done" && (
-                <button
-                  type="button"
-                  onClick={clearForm}
-                  className="rounded-full bg-[#007dff] px-8 py-3.5 text-sm font-semibold text-white shadow-[0_8px_20px_rgba(0,125,255,0.28)] hover:bg-[#006ae0]"
-                >
-                  Isi report baru
-                </button>
-              )}
             </div>
-            {step !== "done" && (
-              <button
-                type="button"
-                onClick={clearForm}
-                className="text-sm font-semibold text-[#007dff] hover:underline"
-              >
-                Clear form
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={clearForm}
+              className="text-sm font-semibold text-[#007dff] hover:underline"
+            >
+              Clear form
+            </button>
           </div>
+          )}
         </div>
       </section>
     </div>

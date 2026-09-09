@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { PlatformBreadcrumb } from "@/components/PlatformBreadcrumb";
+import { LiveBranchSpotlight } from "@/components/home/LiveBranchSpotlight";
 import { formatDateLongId } from "@/lib/daily-report-view";
 import type {
   HomeMomentPhoto,
@@ -21,6 +22,8 @@ const SIZE_CLASS: Record<HomeMomentPhoto["size"], string> = {
   "md-portrait": "h-[230px] w-[170px] sm:h-[250px] sm:w-[180px]",
   "sm-landscape": "h-[150px] w-[210px] sm:h-[160px] sm:w-[230px]",
 };
+
+const HOME_POLL_MS = 60_000;
 
 function DummyPhotoSurface({ label }: { label: string }) {
   return (
@@ -141,9 +144,9 @@ export function ActivityShowcase({ initial }: Props) {
   }, [initial]);
 
   useEffect(() => {
-    if (wibDay === lastFetchedDay.current) return;
     let cancelled = false;
-    (async () => {
+
+    const refresh = async () => {
       try {
         const res = await fetch("/api/home");
         if (!res.ok) return;
@@ -154,13 +157,33 @@ export function ActivityShowcase({ initial }: Props) {
       } catch {
         // keep current snapshot
       }
-    })();
+    };
+
+    // WIB day rollover — force refresh
+    if (wibDay !== lastFetchedDay.current) {
+      void refresh();
+    }
+
+    // Keep spotlight / glance fresh as new Merchant reports arrive
+    const poll = window.setInterval(() => {
+      void refresh();
+    }, HOME_POLL_MS);
+
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void refresh();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+
     return () => {
       cancelled = true;
+      window.clearInterval(poll);
+      document.removeEventListener("visibilitychange", onVisible);
     };
   }, [wibDay]);
 
-  const hero = data.heroPhotos;
+  const spotlight = data.spotlight?.length
+    ? data.spotlight
+    : [];
   const glanceItems = [
     { label: "Reports Today", value: data.glance.reportsToday },
     { label: "Active Branches", value: data.glance.activeBranches },
@@ -232,74 +255,11 @@ export function ActivityShowcase({ initial }: Props) {
           </Link>
         </div>
 
-        <div
-          className="relative mx-auto h-[280px] w-full max-w-md home-reveal sm:h-[320px] lg:mx-0 lg:max-w-none"
-          aria-hidden
-        >
-          <div className="absolute -top-6 -right-4 h-40 w-40 rounded-full bg-[#ffb81c]/20 blur-3xl" />
-          <div className="absolute bottom-4 -left-6 h-36 w-36 rounded-full bg-[#007dff]/15 blur-3xl" />
-
-          <div className="absolute top-2 left-2 h-[70%] w-[58%] overflow-hidden rounded-[28px] shadow-[0_18px_40px_rgba(0,61,121,0.2)] ring-4 ring-white">
-            {hero[0]?.url && !data.usingDummy ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={hero[0].url}
-                alt=""
-                className="h-full w-full object-cover"
-              />
-            ) : (
-              <DummyPhotoSurface
-                label={hero[0]?.branchName || "Aktivitas Cabang"}
-              />
-            )}
-          </div>
-
-          <div className="absolute top-10 right-0 h-[42%] w-[48%] overflow-hidden rounded-[22px] shadow-[0_14px_32px_rgba(0,61,121,0.18)] ring-4 ring-white">
-            {hero[1]?.url && !data.usingDummy ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={hero[1].url}
-                alt=""
-                className="h-full w-full object-cover"
-              />
-            ) : (
-              <DummyPhotoSurface
-                label={hero[1]?.branchName || "Merchant Visit"}
-              />
-            )}
-          </div>
-
-          <div className="absolute right-4 bottom-6 w-[58%] rounded-2xl bg-white p-3.5 shadow-[0_14px_34px_rgba(0,61,121,0.16)] ring-1 ring-[#e4e9ef]">
-            <div className="flex items-center gap-3">
-              <div className="h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-[#e8eef5]">
-                {hero[2]?.url && !data.usingDummy ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={hero[2].url}
-                    alt=""
-                    className="h-full w-full object-cover"
-                  />
-                ) : (
-                  <div className="h-full w-full bg-gradient-to-br from-[#ffb81c] to-[#007dff]" />
-                )}
-              </div>
-              <div className="min-w-0">
-                <p className="text-[10px] font-semibold tracking-wide text-[#4eb0e5] uppercase">
-                  Live activity
-                </p>
-                <p className="truncate text-sm font-semibold text-[#1c2b3a]">
-                  {hero[2]?.branchName ||
-                    data.recent[0]?.branchName ||
-                    "Cabang aktif hari ini"}
-                </p>
-                <p className="text-xs text-[#7a8a99]">
-                  {data.glance.reportsToday > 0
-                    ? `${data.glance.reportsToday} laporan hari ini`
-                    : "Menunggu laporan hari ini"}
-                </p>
-              </div>
-            </div>
-          </div>
+        <div className="home-reveal">
+          <LiveBranchSpotlight
+            branches={spotlight}
+            usingDummy={data.usingDummy}
+          />
         </div>
       </section>
 

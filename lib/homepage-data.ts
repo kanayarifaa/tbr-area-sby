@@ -1,3 +1,4 @@
+import { BRANCH_CODES } from "@/lib/daily-report";
 import type { DailyReportRecord } from "@/lib/daily-report-api";
 import { BRANCH_INFO } from "@/lib/daily-report-branches";
 import { fetchDailyReports } from "@/lib/daily-report-fetch";
@@ -8,6 +9,7 @@ import {
   todayISODate,
 } from "@/lib/daily-report-view";
 import { isSupabaseConfigured } from "@/lib/supabase";
+import { formatWIBTimeLabel } from "@/lib/wib";
 
 export type HomeMomentSize =
   | "lg-portrait"
@@ -41,6 +43,18 @@ export type HomepageGlance = {
   photosSubmitted: number;
 };
 
+/** One eligible branch for the Live Branch Spotlight rotation. */
+export type HomeSpotlightBranch = {
+  kodeCabang: string;
+  branchName: string;
+  hasMerchantReportToday: boolean;
+  submittedAt: string | null;
+  /** e.g. "Updated 09.42 WIB" or "Menunggu laporan hari ini" */
+  statusLabel: string;
+  /** Same-branch Merchant photos for today only (never another branch). */
+  photos: HomeMomentPhoto[];
+};
+
 export type HomepagePayload = {
   configured: boolean;
   usingDummy: boolean;
@@ -50,7 +64,10 @@ export type HomepagePayload = {
   selectedDate: string;
   moments: HomeMomentPhoto[];
   recent: HomeRecentItem[];
+  /** @deprecated Prefer `spotlight` — kept for soft compatibility. */
   heroPhotos: HomeMomentPhoto[];
+  /** Fair-rotation Live Branch Spotlight entries (all master branches). */
+  spotlight: HomeSpotlightBranch[];
 };
 
 const SIZE_CYCLE: HomeMomentSize[] = [
@@ -80,6 +97,76 @@ function photoCount(record: DailyReportRecord) {
   const paths = record.bukti_paths || [];
   const names = record.bukti_names || [];
   return paths.filter((path, i) => isImageBukti(names[i] || path)).length;
+}
+
+function extractPhotosFromRecord(
+  record: DailyReportRecord,
+  max = 3,
+): HomeMomentPhoto[] {
+  const name = branchName(record.kode_cabang);
+  const dateLabel = formatDateShortId(record.tanggal_kunjungan);
+  const photos: HomeMomentPhoto[] = [];
+  const bukti = record.bukti || [];
+  for (let i = 0; i < bukti.length; i++) {
+    const item = bukti[i]!;
+    if (!item.url || !isImageBukti(item.name || item.path)) continue;
+    photos.push({
+      id: `${record.id}:${i}`,
+      url: item.url,
+      branchName: name,
+      kodeCabang: record.kode_cabang,
+      tanggal: record.tanggal_kunjungan,
+      dateLabel,
+      activity: record.jenis_produk,
+      size: SIZE_CYCLE[photos.length % SIZE_CYCLE.length]!,
+    });
+    if (photos.length >= max) break;
+  }
+  return photos;
+}
+
+/**
+ * Build spotlight entries for EVERY master branch.
+ * Status + photos come only from Merchant reports for today's WIB date.
+ */
+function buildSpotlight(
+  today: string,
+  merchantToday: DailyReportRecord[],
+): HomeSpotlightBranch[] {
+  const latestByBranch = new Map<string, DailyReportRecord>();
+
+  for (const record of merchantToday) {
+    if (record.jenis_produk !== "Merchant") continue;
+    if (record.tanggal_kunjungan !== today) continue;
+    const prev = latestByBranch.get(record.kode_cabang);
+    if (!prev || record.created_at > prev.created_at) {
+      latestByBranch.set(record.kode_cabang, record);
+    }
+  }
+
+  return BRANCH_CODES.map((code) => {
+    const record = latestByBranch.get(code);
+    const name = branchName(code);
+    if (!record) {
+      return {
+        kodeCabang: code,
+        branchName: name,
+        hasMerchantReportToday: false,
+        submittedAt: null,
+        statusLabel: "Menunggu laporan hari ini",
+        photos: [],
+      };
+    }
+    const time = formatWIBTimeLabel(record.created_at);
+    return {
+      kodeCabang: code,
+      branchName: name,
+      hasMerchantReportToday: true,
+      submittedAt: record.created_at,
+      statusLabel: time ? `Updated ${time}` : "Laporan hari ini sudah masuk",
+      photos: extractPhotosFromRecord(record, 3),
+    };
+  });
 }
 
 function buildMomentsFromRecords(
@@ -213,6 +300,15 @@ function dummyPayload(today: string): HomepagePayload {
       },
     ],
     heroPhotos: moments.slice(0, 3),
+    // Real master branches only — no invented report status in dummy mode.
+    spotlight: BRANCH_CODES.map((code) => ({
+      kodeCabang: code,
+      branchName: branchName(code),
+      hasMerchantReportToday: false,
+      submittedAt: null,
+      statusLabel: "Menunggu laporan hari ini",
+      photos: [],
+    })),
   };
 }
 
@@ -262,29 +358,36 @@ export async function getHomepageData(
 
     const moments = buildMomentsFromRecords(merchantForDate);
 
-    let heroPhotos = moments.slice(0, 3);
-    if (momentsDate !== today) {
-      const todayMerchant = await fetchDailyReports({
-        jenisProduk: "Merchant",
-        tanggal: today,
-        limit: 40,
-        withSignedUrls: true,
-      });
-      const todayMoments = buildMomentsFromRecords(todayMerchant);
-      if (todayMoments.length > 0) {
-        heroPhotos = todayMoments.slice(0, 3);
-      } else if (heroPhotos.length === 0 && availableDates[0]) {
-        const fallbackDate =
-          availableDates.find((d) => d !== momentsDate) || availableDates[0]!;
-        if (fallbackDate !== momentsDate) {
-          const fallback = await fetchDailyReports({
+    const todayMerchantWithUrls =
+      momentsDate === today
+        ? merchantForDate
+        : await fetchDailyReports({
             jenisProduk: "Merchant",
-            tanggal: fallbackDate,
-            limit: 40,
+            tanggal: today,
+            limit: 120,
             withSignedUrls: true,
           });
-          heroPhotos = buildMomentsFromRecords(fallback).slice(0, 3);
-        }
+
+    const spotlight = buildSpotlight(today, todayMerchantWithUrls);
+
+    let heroPhotos = spotlight
+      .find((b) => b.photos.length > 0)
+      ?.photos.slice(0, 3) ?? moments.slice(0, 3);
+
+    if (heroPhotos.length === 0 && momentsDate !== today) {
+      heroPhotos = moments.slice(0, 3);
+    }
+    if (heroPhotos.length === 0 && availableDates[0]) {
+      const fallbackDate =
+        availableDates.find((d) => d !== momentsDate) || availableDates[0]!;
+      if (fallbackDate !== momentsDate) {
+        const fallback = await fetchDailyReports({
+          jenisProduk: "Merchant",
+          tanggal: fallbackDate,
+          limit: 40,
+          withSignedUrls: true,
+        });
+        heroPhotos = buildMomentsFromRecords(fallback).slice(0, 3);
       }
     }
 
@@ -314,6 +417,7 @@ export async function getHomepageData(
       moments,
       recent,
       heroPhotos,
+      spotlight,
     };
   } catch {
     // Fail soft: empty real payload rather than inventing production stats
@@ -332,6 +436,7 @@ export async function getHomepageData(
       moments: [],
       recent: [],
       heroPhotos: [],
+      spotlight: buildSpotlight(today, []),
     };
   }
 }

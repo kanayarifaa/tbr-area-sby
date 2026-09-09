@@ -32,33 +32,33 @@ export const metadata: Metadata = {
     statusBarStyle: "default",
   },
   icons: {
-    // Versioned public paths (cache-bust) + App Router app/icon.png / apple-icon.png
+    // Brand-new versioned paths — browsers must not keep using cached Vercel /favicon.ico
     icon: [
       {
-        url: "/site-icon-v4.png",
+        url: "/tf-icon-v5.png",
         sizes: "32x32",
         type: "image/png",
       },
       {
-        url: "/site-favicon-v4.ico",
+        url: "/tf-icon-v5.ico",
         sizes: "16x16 32x32",
         type: "image/x-icon",
       },
       {
-        url: "/site-icon-v4-192.png",
+        url: "/tf-icon-v5-192.png",
         sizes: "192x192",
         type: "image/png",
       },
       {
-        url: "/site-icon-v4-512.png",
+        url: "/tf-icon-v5-512.png",
         sizes: "512x512",
         type: "image/png",
       },
     ],
-    shortcut: ["/site-icon-v4.png"],
+    shortcut: ["/tf-icon-v5.png"],
     apple: [
       {
-        url: "/site-icon-v4-180.png",
+        url: "/tf-icon-v5-180.png",
         sizes: "180x180",
         type: "image/png",
       },

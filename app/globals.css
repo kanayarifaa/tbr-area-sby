@@ -117,23 +117,30 @@ body {
   -webkit-overflow-scrolling: touch;
   touch-action: pan-x pan-y;
   scrollbar-width: thin;
+  max-width: 100%;
 }
 
-/* Merchant Branch Position — sticky identity columns sized for portrait */
+/*
+ * Merchant Branch Position — SAME Excel structure.
+ * On mobile: shrink sticky identity widths + metric cell density so
+ * Kode|Cabang|Kelas + ~2–3 metric columns fit in the viewport.
+ */
 .merchant-summary-table {
-  --mst-kode: 3.15rem;
-  --mst-kelas: 3.25rem;
-  /* Fit Kode + Cabang + Kelas in the visible portrait viewport; metrics scroll */
-  --mst-cabang: min(13.5rem, calc(100vw - 1.5rem - var(--mst-kode) - var(--mst-kelas)));
+  --mst-kode: 2.55rem;
+  --mst-kelas: 2.35rem;
+  /* Leave room for metric columns — do NOT let Cabang consume the whole screen */
+  --mst-cabang: min(6.75rem, 34vw);
+  --mst-metric-min: 2.85rem;
   --mst-left-cabang: var(--mst-kode);
   --mst-left-kelas: calc(var(--mst-kode) + var(--mst-cabang));
-  width: 100%;
+  width: max-content;
   max-width: none;
-  min-width: 1280px;
+  min-width: 880px;
   table-layout: fixed;
   border-separate: separate;
   border-spacing: 0;
-  font-size: 0.6875rem; /* 11px */
+  font-size: 0.625rem; /* 10px */
+  line-height: 1.2;
 }
 
 .merchant-summary-table .mst-kode {
@@ -160,12 +167,69 @@ body {
   left: var(--mst-left-kelas);
 }
 
+/* Metric / non-identity cells — denser on mobile */
+.merchant-summary-table th:not(.mst-kode):not(.mst-cabang):not(.mst-kelas),
+.merchant-summary-table td:not(.mst-kode):not(.mst-cabang):not(.mst-kelas) {
+  min-width: var(--mst-metric-min);
+  max-width: 4.25rem;
+  padding-left: 0.2rem;
+  padding-right: 0.2rem;
+  padding-top: 0.28rem;
+  padding-bottom: 0.28rem;
+  font-size: 0.585rem;
+  line-height: 1.15;
+  vertical-align: middle;
+}
+
+.merchant-summary-table .mst-kode,
+.merchant-summary-table .mst-cabang,
+.merchant-summary-table .mst-kelas {
+  padding-left: 0.2rem;
+  padding-right: 0.2rem;
+  padding-top: 0.28rem;
+  padding-bottom: 0.28rem;
+}
+
+@media (min-width: 390px) {
+  .merchant-summary-table {
+    --mst-cabang: min(7.25rem, 36vw);
+    --mst-metric-min: 3rem;
+    min-width: 920px;
+    font-size: 0.65rem;
+  }
+}
+
 @media (min-width: 640px) {
   .merchant-summary-table {
     --mst-kode: 4.5rem;
     --mst-cabang: 12.5rem;
     --mst-kelas: 5.5rem;
+    --mst-metric-min: 4.5rem;
+    min-width: 1280px;
+    width: 100%;
     font-size: 0.75rem;
+    line-height: 1.35;
+  }
+
+  .merchant-summary-table th:not(.mst-kode):not(.mst-cabang):not(.mst-kelas),
+  .merchant-summary-table td:not(.mst-kode):not(.mst-cabang):not(.mst-kelas) {
+    min-width: var(--mst-metric-min);
+    max-width: none;
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+    font-size: inherit;
+    line-height: inherit;
+  }
+
+  .merchant-summary-table .mst-kode,
+  .merchant-summary-table .mst-cabang,
+  .merchant-summary-table .mst-kelas {
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
   }
 }
 

@@ -217,7 +217,7 @@ export function PostSubmissionMiniNav({
         href={SUBMISSION_SUCCESS_PATH}
         className="ml-auto font-semibold text-[#007dff]"
       >
-        ← Back to Report
+        ← Success Hub
       </Link>
     </div>
   );

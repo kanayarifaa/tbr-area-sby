@@ -276,7 +276,7 @@ export function ActivityShowcase({ initial }: Props) {
           </div>
           {data.usingDummy ? (
             <span className="rounded-full bg-[#fff8e8] px-3 py-1 text-[10px] font-semibold tracking-wide text-[#92400e] uppercase">
-              Development sample
+              Data belum terhubung
             </span>
           ) : null}
         </div>

@@ -68,6 +68,7 @@ import {
   isSupabaseNotConfiguredError,
   saveLocalReport,
 } from "@/lib/daily-report-local-store";
+import { getWIBDate } from "@/lib/wib";
 
 function FieldNote({ children }: { children: ReactNode }) {
   return <p className="mt-1.5 text-xs leading-relaxed text-[#7a8a99]">{children}</p>;
@@ -141,6 +142,8 @@ export function DailyReportForm() {
     if (params.get("new") !== "1") return;
     const kode = params.get("kodeCabang")?.trim() || "";
     const tanggal = params.get("tanggal")?.trim() || "";
+    submitLockRef.current = false;
+    setSubmitting(false);
     setStep("page1");
     setPage1({
       ...emptyPage1(),
@@ -157,7 +160,6 @@ export function DailyReportForm() {
     setLivinNextG(emptyLivinNextG());
     setBuktiFiles([]);
     setError(null);
-    setSubmitting(false);
     setSavedLocally(false);
     window.history.replaceState({}, "", "/daily-report");
   }, []);
@@ -208,6 +210,7 @@ export function DailyReportForm() {
     submitLockRef.current = true;
     setError(null);
     setSubmitting(true);
+    let persistedOk = false;
     try {
       const payload = {
         kodeCabang: page1.kodeCabang,
@@ -272,6 +275,7 @@ export function DailyReportForm() {
           buktiFiles,
         });
         setSavedLocally(true);
+        persistedOk = true;
         await goToSuccessHub({ savedLocally: true });
         return;
       }
@@ -323,17 +327,25 @@ export function DailyReportForm() {
       }
 
       setSavedLocally(false);
+      persistedOk = true;
       await goToSuccessHub({
         submissionId: data.id,
         savedLocally: false,
       });
-      // Keep submit lock after success — page navigates away.
+      // Keep lock + submitting until navigation completes.
       return;
     } catch (e) {
-      submitLockRef.current = false;
-      setError(e instanceof Error ? e.message : "Gagal mengirim report.");
-    } finally {
-      setSubmitting(false);
+      if (!persistedOk) {
+        submitLockRef.current = false;
+        setSubmitting(false);
+      }
+      setError(
+        e instanceof Error
+          ? persistedOk
+            ? `Report tersimpan, tapi gagal membuka halaman sukses. ${e.message}`
+            : e.message
+          : "Gagal mengirim report.",
+      );
     }
   }
 
@@ -769,6 +781,7 @@ export function DailyReportForm() {
                   id="tanggal-kunjungan"
                   type="date"
                   value={page1.tanggalKunjungan}
+                  max={getWIBDate()}
                   onChange={(e) =>
                     setPage1((p) => ({
                       ...p,

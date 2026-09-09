@@ -140,7 +140,7 @@ export function PosisiCabangPanel({
           className="text-xs font-semibold tracking-wide text-[#007dff] uppercase"
         >
           {fromSubmissionSuccess
-            ? "← Back to Report"
+            ? "← Success Hub"
             : "← Activity Tools"}
         </Link>
         <h1 className="mt-3 font-[family-name:var(--font-display)] text-3xl font-semibold tracking-tight text-[#003d79] sm:text-4xl">

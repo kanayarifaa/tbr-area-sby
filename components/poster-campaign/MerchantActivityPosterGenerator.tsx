@@ -37,6 +37,8 @@ type Props = {
   kodeCabang: string;
   shots: PosterShot[];
   initialMode?: ActivityMode;
+  /** Documentation / visit date (WIB YYYY-MM-DD) shown on the poster by default. */
+  initialTanggal?: string;
 };
 
 type LibraryPhoto = {
@@ -123,15 +125,21 @@ export function MerchantActivityPosterGenerator({
   kodeCabang,
   shots: inputShots,
   initialMode = "harian",
+  initialTanggal,
 }: Props) {
   const exportRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const defaultDay =
+    initialTanggal && /^\d{4}-\d{2}-\d{2}$/.test(initialTanggal)
+      ? initialTanggal
+      : todayISODate();
   const [mode, setMode] = useState<ActivityMode>(initialMode);
-  const [tanggal, setTanggal] = useState(todayISODate);
+  const [tanggal, setTanggal] = useState(defaultDay);
   const [tanggalDari, setTanggalDari] = useState(() =>
-    shiftWIBDate(todayISODate(), -6),
+    shiftWIBDate(defaultDay, -6),
   );
-  const [tanggalSampai, setTanggalSampai] = useState(todayISODate);
-  const [bulan, setBulan] = useState(() => todayISODate().slice(0, 7));
+  const [tanggalSampai, setTanggalSampai] = useState(defaultDay);
+  const [bulan, setBulan] = useState(() => defaultDay.slice(0, 7));
+  const wibToday = todayISODate();
   const [variation, setVariation] = useState(0);
   const [slideIndex, setSlideIndex] = useState(0);
   const [downloading, setDownloading] = useState(false);
@@ -515,6 +523,7 @@ export function MerchantActivityPosterGenerator({
             <input
               type="date"
               value={tanggal}
+              max={wibToday}
               onChange={(e) => {
                 setTanggal(e.target.value);
                 setVariation(0);
@@ -532,6 +541,7 @@ export function MerchantActivityPosterGenerator({
               <input
                 type="date"
                 value={tanggalDari}
+                max={wibToday}
                 onChange={(e) => {
                   setTanggalDari(e.target.value);
                   setVariation(0);
@@ -545,6 +555,7 @@ export function MerchantActivityPosterGenerator({
               <input
                 type="date"
                 value={tanggalSampai}
+                max={wibToday}
                 onChange={(e) => {
                   setTanggalSampai(e.target.value);
                   setVariation(0);

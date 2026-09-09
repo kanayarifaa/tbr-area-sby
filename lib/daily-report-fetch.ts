@@ -13,24 +13,26 @@ type FetchOpts = {
   tanggalDari?: string;
   tanggalSampai?: string;
   kodeCabang?: string;
+  /** Max rows for a single-page fetch (capped). Ignored when fetchAll is true. */
   limit?: number;
+  /**
+   * Paginate until exhausted (needed for Branch Position MTD across many branches).
+   * Hard safety cap: 5000 rows.
+   */
+  fetchAll?: boolean;
   withSignedUrls?: boolean;
 };
 
-export async function fetchDailyReports(
-  opts: FetchOpts = {},
-): Promise<DailyReportRecord[]> {
-  const supabase = getSupabaseAdmin();
-  const limit = Math.min(opts.limit ?? 500, 800);
+const PAGE_SIZE = 1000;
+const FETCH_ALL_SAFETY_CAP = 5000;
 
-  let query = supabase
-    .from("daily_reports")
-    .select(
-      "id, created_at, kode_cabang, tanggal_kunjungan, jenis_produk, payload, bukti_paths, bukti_names",
-    )
-    .order("created_at", { ascending: false })
-    .limit(limit);
+type Row = Omit<DailyReportRecord, "bukti">;
 
+function applyFilters(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  query: any,
+  opts: FetchOpts,
+) {
   if (opts.jenisProduk) query = query.eq("jenis_produk", opts.jenisProduk);
   if (opts.tanggal) {
     query = query.eq("tanggal_kunjungan", opts.tanggal);
@@ -41,25 +43,29 @@ export async function fetchDailyReports(
     }
   }
   if (opts.kodeCabang) query = query.eq("kode_cabang", opts.kodeCabang);
+  return query;
+}
 
-  const { data, error } = await query;
-  if (error) throw new Error(error.message);
-
-  const rows = (data ?? []) as Omit<DailyReportRecord, "bukti">[];
-  if (!opts.withSignedUrls) {
-    return rows.map((row) => ({ ...row, bukti: [] }));
-  }
-
+async function attachSignedUrls(rows: Row[]): Promise<DailyReportRecord[]> {
+  if (rows.length === 0) return [];
+  const supabase = getSupabaseAdmin();
   const allPaths = rows.flatMap((row) => row.bukti_paths || []);
   const signedMap = new Map<string, string>();
 
   if (allPaths.length > 0) {
-    const { data: signed, error: signError } = await supabase.storage
-      .from(DAILY_REPORT_BUCKET)
-      .createSignedUrls(allPaths, 60 * 60);
-    if (signError) throw new Error(`Gagal buat link foto: ${signError.message}`);
-    for (const item of signed ?? []) {
-      if (item.path && item.signedUrl) signedMap.set(item.path, item.signedUrl);
+    // createSignedUrls has practical batch limits — chunk paths
+    const CHUNK = 100;
+    for (let i = 0; i < allPaths.length; i += CHUNK) {
+      const slice = allPaths.slice(i, i + CHUNK);
+      const { data: signed, error: signError } = await supabase.storage
+        .from(DAILY_REPORT_BUCKET)
+        .createSignedUrls(slice, 60 * 60);
+      if (signError) {
+        throw new Error(`Gagal buat link foto: ${signError.message}`);
+      }
+      for (const item of signed ?? []) {
+        if (item.path && item.signedUrl) signedMap.set(item.path, item.signedUrl);
+      }
     }
   }
 
@@ -74,4 +80,49 @@ export async function fetchDailyReports(
     );
     return { ...row, bukti };
   });
+}
+
+export async function fetchDailyReports(
+  opts: FetchOpts = {},
+): Promise<DailyReportRecord[]> {
+  const supabase = getSupabaseAdmin();
+  const selectCols =
+    "id, created_at, kode_cabang, tanggal_kunjungan, jenis_produk, payload, bukti_paths, bukti_names";
+
+  let rows: Row[] = [];
+
+  if (opts.fetchAll) {
+    let from = 0;
+    while (from < FETCH_ALL_SAFETY_CAP) {
+      const to = Math.min(from + PAGE_SIZE - 1, FETCH_ALL_SAFETY_CAP - 1);
+      let query = supabase
+        .from("daily_reports")
+        .select(selectCols)
+        .order("created_at", { ascending: false })
+        .range(from, to);
+      query = applyFilters(query, opts);
+      const { data, error } = await query;
+      if (error) throw new Error(error.message);
+      const batch = (data ?? []) as Row[];
+      rows = rows.concat(batch);
+      if (batch.length < PAGE_SIZE) break;
+      from += PAGE_SIZE;
+    }
+  } else {
+    const limit = Math.min(opts.limit ?? 500, 1000);
+    let query = supabase
+      .from("daily_reports")
+      .select(selectCols)
+      .order("created_at", { ascending: false })
+      .limit(limit);
+    query = applyFilters(query, opts);
+    const { data, error } = await query;
+    if (error) throw new Error(error.message);
+    rows = (data ?? []) as Row[];
+  }
+
+  if (!opts.withSignedUrls) {
+    return rows.map((row) => ({ ...row, bukti: [] }));
+  }
+  return attachSignedUrls(rows);
 }

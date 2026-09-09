@@ -172,7 +172,7 @@ export function DokumentasiGallery({
             className="text-xs font-semibold tracking-wide text-[#007dff] uppercase"
           >
             {fromSubmissionSuccess
-              ? "← Back to Report"
+              ? "← Success Hub"
               : "← Activity Tools"}
           </Link>
         </div>
@@ -194,6 +194,7 @@ export function DokumentasiGallery({
               <input
                 type="date"
                 value={tanggal}
+                max={todayISODate()}
                 onChange={(e) => setTanggal(e.target.value)}
                 aria-label="Date"
                 className="rounded-xl border border-[#d9e2f3] bg-white px-3 py-2.5 text-sm text-[#003d79]"
@@ -286,6 +287,7 @@ export function DokumentasiGallery({
                 branchName={selected.name}
                 kodeCabang={selected.kodeCabang}
                 shots={shots}
+                initialTanggal={tanggal}
               />
             )}
           </section>

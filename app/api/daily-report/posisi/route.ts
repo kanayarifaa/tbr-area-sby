@@ -48,14 +48,14 @@ export async function GET(request: Request) {
         tanggalDari,
         tanggalSampai,
         kodeCabang: kodeCabang || undefined,
-        limit: 800,
+        fetchAll: true,
       }),
       fetchDailyReports({
         jenisProduk: "Merchant",
         tanggalDari: mtdStart,
         tanggalSampai,
         kodeCabang: kodeCabang || undefined,
-        limit: 800,
+        fetchAll: true,
       }),
     ]);
 

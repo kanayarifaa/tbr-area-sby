@@ -14,13 +14,45 @@ function allowedImageHost(hostname: string): boolean {
       // fall through
     }
   }
-  // Supabase storage / project hosts
   return (
     hostname.endsWith(".supabase.co") ||
     hostname.endsWith(".supabase.in") ||
     hostname === "127.0.0.1" ||
     hostname === "localhost"
   );
+}
+
+async function fetchAllowedImage(target: URL): Promise<Response> {
+  // Manual redirects so every hop stays on an allowlisted host.
+  let current = target;
+  for (let hop = 0; hop < 3; hop++) {
+    if (
+      current.protocol !== "http:" &&
+      current.protocol !== "https:"
+    ) {
+      throw new Error("protokol tidak diizinkan.");
+    }
+    if (!allowedImageHost(current.hostname.toLowerCase())) {
+      throw new Error("host gambar tidak diizinkan.");
+    }
+
+    const upstream = await fetch(current.toString(), {
+      headers: { Accept: "image/*,*/*" },
+      redirect: "manual",
+    });
+
+    if (upstream.status >= 300 && upstream.status < 400) {
+      const location = upstream.headers.get("location");
+      if (!location) {
+        throw new Error("redirect tanpa lokasi.");
+      }
+      current = new URL(location, current);
+      continue;
+    }
+
+    return upstream;
+  }
+  throw new Error("terlalu banyak redirect.");
 }
 
 /** Proxy gambar dokumentasi (same-origin) agar unduhan feed PNG tidak kena CORS. */
@@ -38,24 +70,14 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: "url tidak valid." }, { status: 400 });
     }
 
-    if (target.protocol !== "http:" && target.protocol !== "https:") {
-      return NextResponse.json(
-        { error: "protokol tidak diizinkan." },
-        { status: 400 },
-      );
+    let upstream: Response;
+    try {
+      upstream = await fetchAllowedImage(target);
+    } catch (e) {
+      const message = e instanceof Error ? e.message : "Gagal mengambil gambar.";
+      const status = message.includes("tidak diizinkan") ? 403 : 502;
+      return NextResponse.json({ error: message }, { status });
     }
-
-    if (!allowedImageHost(target.hostname.toLowerCase())) {
-      return NextResponse.json(
-        { error: "host gambar tidak diizinkan." },
-        { status: 403 },
-      );
-    }
-
-    const upstream = await fetch(target.toString(), {
-      headers: { Accept: "image/*,*/*" },
-      redirect: "follow",
-    });
 
     if (!upstream.ok || !upstream.body) {
       return NextResponse.json(

@@ -192,7 +192,7 @@ export function ActivityShowcase({ initial }: Props) {
   ];
 
   return (
-    <div className="relative min-h-full overflow-hidden bg-[#e8eef5]">
+    <div className="relative min-h-full overflow-x-hidden bg-[#e8eef5]">
       <div
         aria-hidden
         className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,#d7ebfb_0%,transparent_45%),radial-gradient(ellipse_at_top_right,rgba(255,184,28,0.12)_0%,transparent_40%)]"
@@ -230,8 +230,8 @@ export function ActivityShowcase({ initial }: Props) {
       </div>
 
       {/* Hero */}
-      <section className="relative mx-auto grid max-w-6xl gap-8 px-5 pt-8 pb-4 sm:px-8 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:gap-10 lg:pt-10">
-        <div className="home-reveal">
+      <section className="relative mx-auto grid max-w-6xl gap-6 px-5 pt-8 pb-0 sm:gap-8 sm:px-8 md:pb-4 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:gap-10 lg:pt-10">
+        <div className="home-reveal relative">
           <p className="text-[11px] font-semibold tracking-[0.2em] text-[#4eb0e5] uppercase">
             Area Surabaya Pemuda
           </p>
@@ -255,7 +255,7 @@ export function ActivityShowcase({ initial }: Props) {
           </Link>
         </div>
 
-        <div className="home-reveal">
+        <div className="home-reveal relative">
           <LiveBranchSpotlight
             branches={spotlight}
             usingDummy={data.usingDummy}
@@ -263,8 +263,8 @@ export function ActivityShowcase({ initial }: Props) {
         </div>
       </section>
 
-      {/* Today at a Glance */}
-      <section className="relative mx-auto max-w-6xl px-5 pt-8 sm:px-8">
+      {/* Today at a Glance — clear gap after hero on mobile (48–64px) */}
+      <section className="relative mx-auto max-w-6xl px-5 pt-14 sm:px-8 md:pt-10 lg:pt-8">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h2 className="font-display text-2xl font-semibold text-[#003d79]">

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { BRANCH_CODES } from "@/lib/daily-report";
 import { BRANCH_INFO } from "@/lib/daily-report-branches";
-import { formatDateLongId, todayISODate } from "@/lib/daily-report-view";
+import { formatDateRangeId, todayISODate } from "@/lib/daily-report-view";
 import {
   MerchantSummaryTable,
   type MerchantSummaryRow,
@@ -25,28 +25,67 @@ type PosisiResponse = {
 type Props = {
   initialKodeCabang?: string;
   initialTanggal?: string;
+  initialTanggalDari?: string;
+  initialTanggalSampai?: string;
   fromSubmissionSuccess?: boolean;
 };
+
+function positionTitle(dari: string, sampai: string) {
+  return `Merchant Branch Position · ${formatDateRangeId(dari, sampai)}`;
+}
 
 export function PosisiCabangPanel({
   initialKodeCabang = "",
   initialTanggal = "",
+  initialTanggalDari = "",
+  initialTanggalSampai = "",
   fromSubmissionSuccess = false,
 }: Props) {
-  const [tanggal, setTanggal] = useState(
-    () => initialTanggal || todayISODate(),
-  );
+  const today = todayISODate();
+  const defaultStart =
+    initialTanggalDari || initialTanggal || today;
+  const defaultEnd =
+    initialTanggalSampai || initialTanggal || today;
+
+  const [tanggalDari, setTanggalDari] = useState(defaultStart);
+  const [tanggalSampai, setTanggalSampai] = useState(defaultEnd);
   const [kodeCabang, setKodeCabang] = useState(initialKodeCabang);
   const [data, setData] = useState<PosisiResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const autoLoaded = useRef(false);
 
-  function load(opts?: { tanggal?: string; kodeCabang?: string }) {
-    const tgl = opts?.tanggal ?? tanggal;
+  function syncRange(
+    nextDari: string,
+    nextSampai: string,
+  ) {
+    setTanggalDari(nextDari);
+    setTanggalSampai(nextSampai);
+    setData(null);
+    if (nextDari && nextSampai && nextDari > nextSampai) {
+      setError("Tanggal awal tidak boleh setelah tanggal akhir.");
+    } else {
+      setError(null);
+    }
+  }
+
+  function load(opts?: {
+    tanggalDari?: string;
+    tanggalSampai?: string;
+    kodeCabang?: string;
+  }) {
+    const dari = opts?.tanggalDari ?? tanggalDari;
+    const sampai = opts?.tanggalSampai ?? tanggalSampai;
     const kode = opts?.kodeCabang ?? kodeCabang;
-    if (!tgl) {
-      setError("Pilih tanggal terlebih dahulu.");
+
+    if (!dari || !sampai) {
+      setError("Pilih tanggal awal dan tanggal akhir terlebih dahulu.");
+      return;
+    }
+
+    if (dari > sampai) {
+      setError("Tanggal awal tidak boleh setelah tanggal akhir.");
+      setData(null);
       return;
     }
 
@@ -54,8 +93,8 @@ export function PosisiCabangPanel({
     startTransition(async () => {
       try {
         const params = new URLSearchParams({
-          tanggalDari: tgl,
-          tanggalSampai: tgl,
+          tanggalDari: dari,
+          tanggalSampai: sampai,
         });
         if (kode) params.set("kodeCabang", kode);
         const res = await fetch(`/api/daily-report/posisi?${params}`);
@@ -71,10 +110,10 @@ export function PosisiCabangPanel({
 
   useEffect(() => {
     if (autoLoaded.current) return;
-    if (!initialKodeCabang && !initialTanggal) return;
     autoLoaded.current = true;
     load({
-      tanggal: initialTanggal || todayISODate(),
+      tanggalDari: defaultStart,
+      tanggalSampai: defaultEnd,
       kodeCabang: initialKodeCabang,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -84,8 +123,10 @@ export function PosisiCabangPanel({
     ? BRANCH_INFO[kodeCabang]?.name || kodeCabang
     : null;
 
+  const maxDate = todayISODate();
+
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 pb-12 pt-8 sm:px-8">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-3 pb-[max(3rem,env(safe-area-inset-bottom))] pt-8 sm:px-8">
       {fromSubmissionSuccess ? (
         <PostSubmissionMiniNav active="position" />
       ) : null}
@@ -115,21 +156,44 @@ export function PosisiCabangPanel({
         ) : null}
       </div>
 
-      <section className="rounded-[24px] bg-white p-5 shadow-[0_10px_40px_rgba(0,61,121,0.08)] sm:p-6">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <section className="rounded-[24px] bg-white p-4 shadow-[0_10px_40px_rgba(0,61,121,0.08)] sm:p-6">
+        <p className="text-xs font-semibold tracking-wide text-[#5f6f7f] uppercase">
+          Date Range
+        </p>
+        <div className="mt-3 grid gap-3 sm:grid-cols-[1fr_auto_1fr] sm:items-end">
           <label className="block text-xs font-semibold text-[#5f6f7f]">
-            Date
+            Start Date
             <input
               type="date"
-              value={tanggal}
-              max={todayISODate()}
+              value={tanggalDari}
+              max={maxDate}
               onChange={(e) => {
-                setTanggal(e.target.value);
-                setData(null);
+                syncRange(e.target.value, tanggalSampai);
               }}
               className="mt-1.5 w-full rounded-xl border border-[#d9e2f3] bg-[#f7fafc] px-3 py-2.5 text-sm text-[#1c2b3a] outline-none focus:border-[#007dff]"
             />
           </label>
+          <span
+            aria-hidden
+            className="hidden pb-3 text-center text-sm font-semibold text-[#9aa8b6] sm:block"
+          >
+            →
+          </span>
+          <label className="block text-xs font-semibold text-[#5f6f7f]">
+            End Date
+            <input
+              type="date"
+              value={tanggalSampai}
+              max={maxDate}
+              onChange={(e) => {
+                syncRange(tanggalDari, e.target.value);
+              }}
+              className="mt-1.5 w-full rounded-xl border border-[#d9e2f3] bg-[#f7fafc] px-3 py-2.5 text-sm text-[#1c2b3a] outline-none focus:border-[#007dff]"
+            />
+          </label>
+        </div>
+
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
           <label className="block text-xs font-semibold text-[#5f6f7f]">
             Branch
             <select
@@ -137,6 +201,7 @@ export function PosisiCabangPanel({
               onChange={(e) => {
                 setKodeCabang(e.target.value);
                 setData(null);
+                setError(null);
               }}
               className="mt-1.5 w-full rounded-xl border border-[#d9e2f3] bg-[#f7fafc] px-3 py-2.5 text-sm text-[#1c2b3a] outline-none focus:border-[#007dff]"
             >
@@ -152,7 +217,7 @@ export function PosisiCabangPanel({
             <button
               type="button"
               onClick={() => load()}
-              disabled={pending}
+              disabled={pending || Boolean(tanggalDari && tanggalSampai && tanggalDari > tanggalSampai)}
               className="w-full rounded-xl bg-[#007dff] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0066d6] disabled:opacity-60"
             >
               {pending ? "Memuat…" : "Show"}
@@ -171,19 +236,25 @@ export function PosisiCabangPanel({
           rows={data.rows}
           tanggalDari={data.tanggalDari}
           tanggalSampai={data.tanggalSampai}
-          title={`Merchant Branch Position · ${formatDateLongId(data.tanggalSampai)}`}
+          title={positionTitle(data.tanggalDari, data.tanggalSampai)}
           highlightKodeCabang={kodeCabang || undefined}
         />
       )}
 
-      {!data && !pending && (
+      {!data && !pending && !error && (
         <div className="rounded-[24px] border border-dashed border-[#b8c9dc] bg-white/60 px-6 py-12 text-center">
           <p className="font-[family-name:var(--font-display)] text-lg font-semibold text-[#003d79]">
             Belum ada data ditampilkan
           </p>
           <p className="mt-2 text-sm text-[#7a8a99]">
-            Pilih tanggal dan cabang, lalu klik Show.
+            Pilih rentang tanggal dan cabang, lalu klik Show.
           </p>
+        </div>
+      )}
+
+      {pending && !data && (
+        <div className="rounded-[24px] border border-dashed border-[#b8c9dc] bg-white/60 px-6 py-12 text-center">
+          <p className="text-sm text-[#7a8a99]">Memuat posisi cabang…</p>
         </div>
       )}
     </div>

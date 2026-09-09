@@ -6,6 +6,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type TouchEvent,
 } from "react";
 import type { HomeSpotlightBranch } from "@/lib/homepage-data";
 
@@ -106,6 +107,61 @@ function CollageFrame({
       ) : (
         <BrandPlaceholder label={branchName} compact={compact} />
       )}
+    </div>
+  );
+}
+
+function LiveActivityCard({
+  current,
+  tick,
+  className,
+}: {
+  current: HomeSpotlightBranch;
+  tick: number;
+  className?: string;
+}) {
+  return (
+    <div
+      className={`rounded-2xl bg-white/95 p-3.5 shadow-[0_14px_34px_rgba(0,61,121,0.16)] ring-1 ring-[#e4e9ef] backdrop-blur-[2px] ${className ?? ""}`}
+    >
+      <div className="flex items-start gap-2.5">
+        <span
+          aria-hidden
+          className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${
+            current.hasMerchantReportToday
+              ? "bg-[#007dff] shadow-[0_0_0_3px_rgba(0,125,255,0.18)]"
+              : "bg-[#c5d0dc]"
+          }`}
+        />
+        <div className="min-w-0 flex-1">
+          <p className="text-[10px] font-semibold tracking-[0.16em] text-[#4eb0e5] uppercase">
+            Live activity
+          </p>
+          <p className="mt-1 text-[13px] leading-snug font-semibold tracking-wide text-[#1c2b3a] uppercase break-words whitespace-normal sm:text-sm">
+            {current.branchName}
+          </p>
+          <p
+            className={`mt-1 text-xs leading-snug ${
+              current.hasMerchantReportToday
+                ? "font-medium text-[#007dff]"
+                : "text-[#7a8a99]"
+            }`}
+          >
+            {current.statusLabel}
+          </p>
+        </div>
+      </div>
+
+      <div className="mt-3 flex items-center gap-1.5" aria-hidden>
+        {Array.from({ length: POLL_DOTS }, (_, i) => (
+          <span
+            key={i}
+            className={`h-1 rounded-full transition-all duration-300 ${
+              i === tick ? "w-4 bg-[#007dff]" : "w-1 bg-[#c9d5e3]"
+            }`}
+          />
+        ))}
+      </div>
     </div>
   );
 }
@@ -255,38 +311,43 @@ export function LiveBranchSpotlight({ branches, usingDummy }: Props) {
   const photo0 = current.photos[0]?.url;
   const photo1 = current.photos[1]?.url;
 
+  const interactionProps = {
+    onMouseEnter: () => {
+      pausedRef.current = true;
+      window.clearTimeout(resumeTimerRef.current);
+    },
+    onMouseLeave: () => {
+      pausedRef.current = false;
+    },
+    onTouchStart: (e: TouchEvent) => {
+      touchStartX.current = e.changedTouches[0]?.clientX ?? null;
+    },
+    onTouchEnd: (e: TouchEvent) => {
+      const start = touchStartX.current;
+      touchStartX.current = null;
+      if (start == null) return;
+      const end = e.changedTouches[0]?.clientX ?? start;
+      const dx = end - start;
+      if (Math.abs(dx) < 48) return;
+      pauseTemporarily();
+      advance(dx < 0 ? 1 : -1);
+    },
+  };
+
   return (
     <div
-      className="relative mx-auto h-[300px] w-full max-w-md touch-pan-y sm:h-[320px] lg:mx-0 lg:max-w-none"
-      onMouseEnter={() => {
-        pausedRef.current = true;
-        window.clearTimeout(resumeTimerRef.current);
-      }}
-      onMouseLeave={() => {
-        pausedRef.current = false;
-      }}
-      onTouchStart={(e) => {
-        touchStartX.current = e.changedTouches[0]?.clientX ?? null;
-      }}
-      onTouchEnd={(e) => {
-        const start = touchStartX.current;
-        touchStartX.current = null;
-        if (start == null) return;
-        const end = e.changedTouches[0]?.clientX ?? start;
-        const dx = end - start;
-        if (Math.abs(dx) < 48) return;
-        pauseTemporarily();
-        advance(dx < 0 ? 1 : -1);
-      }}
+      className="relative mx-auto w-full max-w-md touch-pan-y lg:mx-0 lg:h-[320px] lg:max-w-none"
+      {...interactionProps}
       role="region"
       aria-label="Live Branch Spotlight"
       aria-live="polite"
     >
-      <div className="absolute -top-6 -right-4 h-40 w-40 rounded-full bg-[#ffb81c]/20 blur-3xl" />
-      <div className="absolute bottom-4 -left-6 h-36 w-36 rounded-full bg-[#007dff]/15 blur-3xl" />
+      <div className="pointer-events-none absolute -top-6 -right-4 hidden h-40 w-40 rounded-full bg-[#ffb81c]/20 blur-3xl lg:block" />
+      <div className="pointer-events-none absolute bottom-4 -left-6 hidden h-36 w-36 rounded-full bg-[#007dff]/15 blur-3xl lg:block" />
 
+      {/* Mobile / tablet: normal document flow — visual then Live Activity card */}
       <div
-        className={`absolute inset-0 transition-opacity duration-300 ease-out ${
+        className={`flex flex-col gap-4 transition-opacity duration-300 ease-out lg:hidden ${
           visible ? "opacity-100" : "opacity-0"
         }`}
       >
@@ -294,62 +355,37 @@ export function LiveBranchSpotlight({ branches, usingDummy }: Props) {
           url={photo0}
           branchName={current.branchName}
           usingDummy={usingDummy}
-          className="absolute top-2 left-2 h-[68%] w-[56%] rounded-[28px] shadow-[0_18px_40px_rgba(0,61,121,0.2)] ring-4 ring-white sm:h-[70%] sm:w-[58%]"
+          className="relative h-[220px] w-full rounded-[24px] shadow-[0_18px_40px_rgba(0,61,121,0.2)] ring-4 ring-white sm:h-[260px]"
+        />
+        <LiveActivityCard current={current} tick={tick} className="relative w-full" />
+      </div>
+
+      {/* Desktop layered composition */}
+      <div
+        className={`absolute inset-0 hidden transition-opacity duration-300 ease-out lg:block ${
+          visible ? "opacity-100" : "opacity-0"
+        }`}
+      >
+        <CollageFrame
+          url={photo0}
+          branchName={current.branchName}
+          usingDummy={usingDummy}
+          className="absolute top-2 left-2 h-[70%] w-[58%] rounded-[28px] shadow-[0_18px_40px_rgba(0,61,121,0.2)] ring-4 ring-white"
         />
 
         <CollageFrame
           url={photo1}
           branchName={current.branchName}
           usingDummy={usingDummy}
-          className="absolute top-10 right-0 h-[40%] w-[46%] rounded-[22px] shadow-[0_14px_32px_rgba(0,61,121,0.18)] ring-4 ring-white sm:h-[42%] sm:w-[48%]"
+          className="absolute top-10 right-0 h-[42%] w-[48%] rounded-[22px] shadow-[0_14px_32px_rgba(0,61,121,0.18)] ring-4 ring-white"
           compact
         />
 
-        <div className="absolute right-3 bottom-5 w-[min(100%,17.5rem)] rounded-2xl bg-white/95 p-3.5 shadow-[0_14px_34px_rgba(0,61,121,0.16)] ring-1 ring-[#e4e9ef] backdrop-blur-[2px] sm:right-4 sm:bottom-6 sm:w-[58%] sm:max-w-[17.5rem]">
-          <div className="flex items-start gap-2.5">
-            <span
-              aria-hidden
-              className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${
-                current.hasMerchantReportToday
-                  ? "bg-[#007dff] shadow-[0_0_0_3px_rgba(0,125,255,0.18)]"
-                  : "bg-[#c5d0dc]"
-              }`}
-            />
-            <div className="min-w-0 flex-1">
-              <p className="text-[10px] font-semibold tracking-[0.16em] text-[#4eb0e5] uppercase">
-                Live activity
-              </p>
-              <p className="mt-1 line-clamp-2 text-[13px] leading-snug font-semibold tracking-wide text-[#1c2b3a] uppercase sm:text-sm">
-                {current.branchName}
-              </p>
-              <p
-                className={`mt-1 text-xs leading-snug ${
-                  current.hasMerchantReportToday
-                    ? "font-medium text-[#007dff]"
-                    : "text-[#7a8a99]"
-                }`}
-              >
-                {current.statusLabel}
-              </p>
-            </div>
-          </div>
-
-          <div
-            className="mt-3 flex items-center gap-1.5"
-            aria-hidden
-          >
-            {Array.from({ length: POLL_DOTS }, (_, i) => (
-              <span
-                key={i}
-                className={`h-1 rounded-full transition-all duration-300 ${
-                  i === tick
-                    ? "w-4 bg-[#007dff]"
-                    : "w-1 bg-[#c9d5e3]"
-                }`}
-              />
-            ))}
-          </div>
-        </div>
+        <LiveActivityCard
+          current={current}
+          tick={tick}
+          className="absolute right-4 bottom-6 w-[58%] max-w-[17.5rem]"
+        />
       </div>
     </div>
   );

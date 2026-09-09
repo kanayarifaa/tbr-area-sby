@@ -10,6 +10,8 @@ type PageProps = {
   searchParams?: Promise<{
     kodeCabang?: string;
     tanggal?: string;
+    tanggalDari?: string;
+    tanggalSampai?: string;
     from?: string;
   }>;
 };
@@ -21,6 +23,8 @@ export default async function PosisiCabangPage({ searchParams }: PageProps) {
       <PosisiCabangPanel
         initialKodeCabang={params.kodeCabang?.trim() || ""}
         initialTanggal={params.tanggal?.trim() || ""}
+        initialTanggalDari={params.tanggalDari?.trim() || ""}
+        initialTanggalSampai={params.tanggalSampai?.trim() || ""}
         fromSubmissionSuccess={params.from === "submission-success"}
       />
     </div>

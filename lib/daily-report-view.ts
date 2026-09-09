@@ -2,6 +2,7 @@ import type { DailyReportRecord } from "@/lib/daily-report-api";
 import { BRANCH_INFO } from "@/lib/daily-report-branches";
 import {
   formatWIBDate,
+  formatWIBDateRange,
   formatWIBDateShort,
   formatWIBTime,
   getWIBDate,
@@ -31,6 +32,10 @@ export function branchLabel(kodeCabang: string) {
 
 export function formatDateLongId(date: string) {
   return formatWIBDate(date);
+}
+
+export function formatDateRangeId(from: string, to: string) {
+  return formatWIBDateRange(from, to);
 }
 
 export function formatDateShortId(date: string) {

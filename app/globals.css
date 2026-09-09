@@ -110,13 +110,72 @@ body {
   animation: tf-label-fade 0.55s ease-out both;
 }
 
-/* Horizontal touch strips / tables */
+/* Horizontal touch strips / tables — allow one-finger pan on iOS Safari */
 .touch-scroll-x {
   overflow-x: auto;
   overscroll-behavior-x: contain;
   -webkit-overflow-scrolling: touch;
-  touch-action: pan-x;
+  touch-action: pan-x pan-y;
   scrollbar-width: thin;
+}
+
+/* Merchant Branch Position — sticky identity columns sized for portrait */
+.merchant-summary-table {
+  --mst-kode: 3.15rem;
+  --mst-kelas: 3.25rem;
+  /* Fit Kode + Cabang + Kelas in the visible portrait viewport; metrics scroll */
+  --mst-cabang: min(13.5rem, calc(100vw - 1.5rem - var(--mst-kode) - var(--mst-kelas)));
+  --mst-left-cabang: var(--mst-kode);
+  --mst-left-kelas: calc(var(--mst-kode) + var(--mst-cabang));
+  width: 100%;
+  max-width: none;
+  min-width: 1280px;
+  table-layout: fixed;
+  border-separate: separate;
+  border-spacing: 0;
+  font-size: 0.6875rem; /* 11px */
+}
+
+.merchant-summary-table .mst-kode {
+  width: var(--mst-kode);
+  min-width: var(--mst-kode);
+  max-width: var(--mst-kode);
+  left: 0;
+}
+
+.merchant-summary-table .mst-cabang {
+  width: var(--mst-cabang);
+  min-width: var(--mst-cabang);
+  max-width: var(--mst-cabang);
+  left: var(--mst-left-cabang);
+  white-space: normal;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+.merchant-summary-table .mst-kelas {
+  width: var(--mst-kelas);
+  min-width: var(--mst-kelas);
+  max-width: var(--mst-kelas);
+  left: var(--mst-left-kelas);
+}
+
+@media (min-width: 640px) {
+  .merchant-summary-table {
+    --mst-kode: 4.5rem;
+    --mst-cabang: 12.5rem;
+    --mst-kelas: 5.5rem;
+    font-size: 0.75rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .merchant-summary-table {
+    --mst-kode: 4.5rem;
+    --mst-cabang: 14rem;
+    --mst-kelas: 5.5rem;
+    font-size: 0.75rem;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

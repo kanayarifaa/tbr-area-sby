@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { buildMerchantSummaryPreviewRows } from "@/lib/daily-report-excel";
 import type { DailyReportRecord } from "@/lib/daily-report-api";
+import { formatDateShortId } from "@/lib/daily-report-view";
 
 export const MERCHANT_SUMMARY_METRIC_KEYS = [
   "Peningkatan EDC Optimal",
@@ -23,11 +24,7 @@ export type MerchantSummaryRow = Record<string, string | number>;
 
 function previewDate(date: string) {
   if (!date) return "—";
-  return new Date(`${date}T00:00:00`).toLocaleDateString("id-ID", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
+  return formatDateShortId(date);
 }
 
 export function MerchantSummaryTable({
@@ -69,50 +66,54 @@ export function MerchantSummaryTable({
       : "DTD";
 
   return (
-    <section className="rounded-[24px] bg-white p-4 shadow-[0_10px_40px_rgba(0,61,121,0.08)] sm:p-7">
-      <div className="mb-4">
-        <h3 className="font-[family-name:var(--font-display)] text-xl font-semibold text-[#1c2b3a]">
+    <section className="rounded-[24px] bg-white p-3 shadow-[0_10px_40px_rgba(0,61,121,0.08)] sm:p-7">
+      <div className="mb-3 px-0.5 sm:mb-4">
+        <h3 className="font-[family-name:var(--font-display)] text-lg font-semibold text-[#1c2b3a] sm:text-xl">
           {title}
         </h3>
         {subtitle ? (
           <p className="mt-1 text-xs leading-relaxed text-[#7a8a99]">{subtitle}</p>
         ) : null}
-        <p className="mt-2 text-xs font-medium text-[#007dff] sm:hidden">
+        <p className="mt-2 text-[11px] font-medium text-[#007dff] sm:hidden">
           Geser tabel ke samping untuk melihat semua kolom →
         </p>
       </div>
 
-      <div className="touch-scroll-x -mx-4 rounded-none border-y border-[#d9e2f3] sm:mx-0 sm:rounded-2xl sm:border">
-        <table className="min-w-[1280px] border-separate border-spacing-0 text-xs">
+      <div className="touch-scroll-x -mx-3 rounded-none border-y border-[#d9e2f3] sm:mx-0 sm:rounded-2xl sm:border">
+        <table className="merchant-summary-table text-[11px] sm:text-xs">
           <thead>
             <tr>
               <th
                 rowSpan={4}
-                className="sticky left-0 z-30 w-[72px] min-w-[72px] max-w-[72px] bg-[#203864] px-3 py-3 text-center font-bold text-white"
+                className="mst-kode sticky z-30 bg-[#203864] px-1.5 py-2 text-center text-[11px] leading-tight font-bold text-white sm:px-3 sm:py-3 sm:text-xs"
               >
-                Kode Unit
+                Kode
+                <br />
+                Unit
               </th>
               <th
                 rowSpan={4}
-                className="sticky left-[72px] z-30 w-[200px] min-w-[200px] max-w-[240px] bg-[#203864] px-3 py-3 text-center font-bold text-white"
+                className="mst-cabang sticky z-30 bg-[#203864] px-2 py-2 text-center text-[11px] leading-tight font-bold text-white sm:px-3 sm:py-3 sm:text-xs"
               >
                 Cabang
               </th>
               <th
                 rowSpan={4}
-                className="sticky left-[272px] z-30 w-[88px] min-w-[88px] max-w-[88px] border-r border-[#d9e2f3] bg-[#203864] px-3 py-3 text-center font-bold text-white shadow-[4px_0_8px_rgba(0,61,121,0.12)]"
+                className="mst-kelas sticky z-30 border-r border-[#d9e2f3] bg-[#203864] px-1.5 py-2 text-center text-[11px] leading-tight font-bold text-white shadow-[4px_0_8px_rgba(0,61,121,0.12)] sm:px-3 sm:py-3 sm:text-xs"
               >
-                Kelas Cabang
+                Kelas
+                <br />
+                Cabang
               </th>
               <th
                 colSpan={6}
-                className="bg-[#203864] px-3 py-3 text-center font-bold text-white"
+                className="bg-[#203864] px-2 py-2 text-center font-bold text-white sm:px-3 sm:py-3"
               >
                 Intensifikasi
               </th>
               <th
                 colSpan={6}
-                className="bg-[#FFD966] px-3 py-3 text-center font-bold text-black"
+                className="bg-[#FFD966] px-2 py-2 text-center font-bold text-black sm:px-3 sm:py-3"
               >
                 Ekstensifikasi
               </th>
@@ -120,25 +121,25 @@ export function MerchantSummaryTable({
             <tr>
               <th
                 colSpan={4}
-                className="bg-[#203864] px-3 py-2 text-center font-semibold text-white"
+                className="bg-[#203864] px-2 py-1.5 text-center font-semibold text-white sm:px-3 sm:py-2"
               >
                 {dtdLabel}
               </th>
               <th
                 colSpan={2}
-                className="bg-[#203864] px-3 py-2 text-center font-semibold text-white"
+                className="bg-[#203864] px-2 py-1.5 text-center font-semibold text-white sm:px-3 sm:py-2"
               >
                 MTD
               </th>
               <th
                 colSpan={4}
-                className="bg-[#FFD966] px-3 py-2 text-center font-semibold text-black"
+                className="bg-[#FFD966] px-2 py-1.5 text-center font-semibold text-black sm:px-3 sm:py-2"
               >
                 {dtdLabel}
               </th>
               <th
                 colSpan={2}
-                className="bg-[#FFD966] px-3 py-2 text-center font-semibold text-black"
+                className="bg-[#FFD966] px-2 py-1.5 text-center font-semibold text-black sm:px-3 sm:py-2"
               >
                 MTD
               </th>
@@ -160,7 +161,7 @@ export function MerchantSummaryTable({
               ].map((label, index) => (
                 <th
                   key={`${label}-${index}`}
-                  className={`px-3 py-2 text-center font-semibold ${
+                  className={`px-2 py-1.5 text-center font-semibold sm:px-3 sm:py-2 ${
                     index < 6
                       ? "bg-[#203864] text-white"
                       : "bg-[#FFD966] text-black"
@@ -171,40 +172,40 @@ export function MerchantSummaryTable({
               ))}
             </tr>
             <tr>
-              <th className="bg-[#203864] px-3 py-2 text-center font-semibold text-white">
+              <th className="bg-[#203864] px-2 py-1.5 text-center font-semibold text-white sm:px-3 sm:py-2">
                 Peningkatan EDC Optimal
               </th>
-              <th className="bg-[#203864] px-3 py-2 text-center font-semibold text-white">
+              <th className="bg-[#203864] px-2 py-1.5 text-center font-semibold text-white sm:px-3 sm:py-2">
                 Penawaran Program
               </th>
-              <th className="bg-[#203864] px-3 py-2 text-center font-semibold text-white">
+              <th className="bg-[#203864] px-2 py-1.5 text-center font-semibold text-white sm:px-3 sm:py-2">
                 Peningkatan USAK
               </th>
-              <th className="bg-[#203864] px-3 py-2 text-center font-semibold text-white">
+              <th className="bg-[#203864] px-2 py-1.5 text-center font-semibold text-white sm:px-3 sm:py-2">
                 Penawaran Program
               </th>
-              <th className="bg-[#203864] px-3 py-2 text-center font-semibold text-white">
+              <th className="bg-[#203864] px-2 py-1.5 text-center font-semibold text-white sm:px-3 sm:py-2">
                 EDC
               </th>
-              <th className="bg-[#203864] px-3 py-2 text-center font-semibold text-white">
+              <th className="bg-[#203864] px-2 py-1.5 text-center font-semibold text-white sm:px-3 sm:py-2">
                 LVM
               </th>
-              <th className="bg-[#FFD966] px-3 py-2 text-center font-semibold text-black">
+              <th className="bg-[#FFD966] px-2 py-1.5 text-center font-semibold text-black sm:px-3 sm:py-2">
                 GMM CAKRA
               </th>
-              <th className="bg-[#FFD966] px-3 py-2 text-center font-semibold text-black">
+              <th className="bg-[#FFD966] px-2 py-1.5 text-center font-semibold text-black sm:px-3 sm:py-2">
                 AKUISISI SENATOR
               </th>
-              <th className="bg-[#FFD966] px-3 py-2 text-center font-semibold text-black">
+              <th className="bg-[#FFD966] px-2 py-1.5 text-center font-semibold text-black sm:px-3 sm:py-2">
                 GMM CAKRA
               </th>
-              <th className="bg-[#FFD966] px-3 py-2 text-center font-semibold text-black">
+              <th className="bg-[#FFD966] px-2 py-1.5 text-center font-semibold text-black sm:px-3 sm:py-2">
                 AKUISISI SENATOR
               </th>
-              <th className="bg-[#FFD966] px-3 py-2 text-center font-semibold text-black">
+              <th className="bg-[#FFD966] px-2 py-1.5 text-center font-semibold text-black sm:px-3 sm:py-2">
                 EDC
               </th>
-              <th className="bg-[#FFD966] px-3 py-2 text-center font-semibold text-black">
+              <th className="bg-[#FFD966] px-2 py-1.5 text-center font-semibold text-black sm:px-3 sm:py-2">
                 LVM
               </th>
             </tr>
@@ -224,29 +225,28 @@ export function MerchantSummaryTable({
                   className={highlighted ? "ring-2 ring-inset ring-[#007dff]" : undefined}
                 >
                   <td
-                    className={`sticky left-0 z-20 w-[72px] min-w-[72px] max-w-[72px] border-t border-[#d9e2f3] px-3 py-2 text-center font-semibold ${cellBg} ${
+                    className={`mst-kode sticky z-20 border-t border-[#d9e2f3] px-1.5 py-1.5 text-center font-semibold h-auto sm:px-3 sm:py-2 ${cellBg} ${
                       highlighted ? "text-[#003d79]" : ""
                     }`}
                   >
                     {row["Kode Unit"]}
                   </td>
                   <td
-                    className={`sticky left-[72px] z-20 w-[200px] min-w-[200px] max-w-[240px] border-t border-[#d9e2f3] px-3 py-2 text-left font-semibold leading-snug break-words ${cellBg} ${
+                    className={`mst-cabang sticky z-20 border-t border-[#d9e2f3] px-2 py-1.5 text-left font-semibold leading-snug h-auto sm:px-3 sm:py-2 ${cellBg} ${
                       highlighted ? "text-[#003d79]" : ""
                     }`}
-                    title={String(row.Cabang || "")}
                   >
                     {row.Cabang}
                   </td>
                   <td
-                    className={`sticky left-[272px] z-20 w-[88px] min-w-[88px] max-w-[88px] border-t border-r border-[#d9e2f3] px-3 py-2 text-center shadow-[4px_0_8px_rgba(0,61,121,0.08)] ${cellBg}`}
+                    className={`mst-kelas sticky z-20 border-t border-r border-[#d9e2f3] px-1.5 py-1.5 text-center shadow-[4px_0_8px_rgba(0,61,121,0.08)] h-auto sm:px-3 sm:py-2 ${cellBg}`}
                   >
                     {row["Kelas Cabang"]}
                   </td>
                   {MERCHANT_SUMMARY_METRIC_KEYS.map((key, index) => (
                     <td
                       key={key}
-                      className={`border-t border-[#d9e2f3] px-3 py-2 text-center ${
+                      className={`border-t border-[#d9e2f3] px-2 py-1.5 text-center sm:px-3 sm:py-2 ${
                         highlighted
                           ? "bg-[#e8f3ff]"
                           : index < 6
@@ -261,19 +261,19 @@ export function MerchantSummaryTable({
               );
             })}
             <tr>
-              <td className="sticky left-0 z-20 w-[72px] min-w-[72px] max-w-[72px] border-t-2 border-[#b88600] bg-[#FFC000] px-3 py-2 text-center font-bold">
+              <td className="mst-kode sticky z-20 border-t-2 border-[#b88600] bg-[#FFC000] px-1.5 py-1.5 text-center font-bold sm:px-3 sm:py-2">
                 142
               </td>
-              <td className="sticky left-[72px] z-20 w-[200px] min-w-[200px] max-w-[240px] border-t-2 border-[#b88600] bg-[#FFC000] px-3 py-2 font-bold leading-snug break-words">
+              <td className="mst-cabang sticky z-20 border-t-2 border-[#b88600] bg-[#FFC000] px-2 py-1.5 font-bold leading-snug sm:px-3 sm:py-2">
                 AREA SURABAYA PEMUDA
               </td>
-              <td className="sticky left-[272px] z-20 w-[88px] min-w-[88px] max-w-[88px] border-t-2 border-r border-[#b88600] bg-[#FFC000] px-3 py-2 text-center font-bold shadow-[4px_0_8px_rgba(0,61,121,0.08)]">
+              <td className="mst-kelas sticky z-20 border-t-2 border-r border-[#b88600] bg-[#FFC000] px-1.5 py-1.5 text-center font-bold shadow-[4px_0_8px_rgba(0,61,121,0.08)] sm:px-3 sm:py-2">
                 A.1
               </td>
               {MERCHANT_SUMMARY_METRIC_KEYS.map((key) => (
                 <td
                   key={key}
-                  className="border-t-2 border-[#b88600] bg-[#FFC000] px-3 py-2 text-center font-bold"
+                  className="border-t-2 border-[#b88600] bg-[#FFC000] px-2 py-1.5 text-center font-bold sm:px-3 sm:py-2"
                 >
                   {total[key]}
                 </td>

@@ -90,6 +90,31 @@ export function formatWIBDateShort(date: string): string {
   return `${d} ${MONTHS_SHORT[m - 1]} ${y}`;
 }
 
+/**
+ * Human-readable Indonesian date range (WIB calendar dates).
+ * Same day: "8 September 2026"
+ * Same month: "1–8 September 2026"
+ * Cross month: "28 September – 4 Oktober 2026"
+ * Cross year: "28 Desember 2026 – 3 Januari 2027"
+ */
+export function formatWIBDateRange(from: string, to: string): string {
+  const [fy, fm, fd] = from.split("-").map(Number);
+  const [ty, tm, td] = to.split("-").map(Number);
+  if (!fy || !fm || !fd || !ty || !tm || !td) {
+    return from === to ? formatWIBDate(from) : `${formatWIBDate(from)} – ${formatWIBDate(to)}`;
+  }
+  if (from === to) {
+    return `${fd} ${MONTHS_LONG[fm - 1]} ${fy}`;
+  }
+  if (fy === ty && fm === tm) {
+    return `${fd}–${td} ${MONTHS_LONG[tm - 1]} ${ty}`;
+  }
+  if (fy === ty) {
+    return `${fd} ${MONTHS_LONG[fm - 1]} – ${td} ${MONTHS_LONG[tm - 1]} ${ty}`;
+  }
+  return `${fd} ${MONTHS_LONG[fm - 1]} ${fy} – ${td} ${MONTHS_LONG[tm - 1]} ${ty}`;
+}
+
 /** Format ISO timestamp → "17.16" (WIB clock). */
 export function formatWIBTime(iso: string): string {
   try {

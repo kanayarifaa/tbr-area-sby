@@ -1,47 +1,14 @@
 /** Daily Activity Report — shared options & types */
 
 import { getWIBDate } from "@/lib/wib";
+import {
+  BRANCH_CODES as CANONICAL_BRANCH_CODES,
+  BRANCH_INFO,
+  type BranchCode as CanonicalBranchCode,
+} from "@/lib/daily-report-branches";
 
-export const BRANCH_CODES = [
-  "14200",
-  "14201",
-  "14202",
-  "14203",
-  "14204",
-  "14206",
-  "14207",
-  "14208",
-  "14209",
-  "14212",
-  "14215",
-  "14216",
-  "14219",
-  "14223",
-  "14227",
-  "14231",
-  "14232",
-  "14233",
-  "14234",
-  "14235",
-  "14236",
-  "14238",
-  "14239",
-  "14240",
-  "14241",
-  "14242",
-  "14243",
-  "14244",
-  "14246",
-  "14276",
-  "14277",
-  "14278",
-  "14279",
-  "14280",
-  "14282",
-  "14283",
-  "14284",
-  "14285",
-] as const;
+export { BRANCH_INFO };
+export const BRANCH_CODES = CANONICAL_BRANCH_CODES;
 
 export const PRODUCT_TYPES = [
   "Tabungan",
@@ -85,7 +52,7 @@ export const HASIL_AKUISISI_TABUNGAN_FIELDS = [
   { key: "tabRencana", label: "Tab Rencana" },
 ] as const;
 
-export type BranchCode = (typeof BRANCH_CODES)[number];
+export type BranchCode = CanonicalBranchCode;
 export type ProductType = (typeof PRODUCT_TYPES)[number];
 export type JenisTabungan = (typeof JENIS_TABUNGAN)[number];
 export type TabunganActivity = (typeof TABUNGAN_ACTIVITIES)[number];

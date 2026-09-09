@@ -187,6 +187,9 @@ export function PostSubmissionMiniNav({
 
   if (!summary) return null;
 
+  // Position / Documentation are Merchant-only tools.
+  if (summary.jenisProduk !== "Merchant") return null;
+
   const positionHref = submissionDrilldownHref("/posisi-cabang", summary);
   const docsHref = submissionDrilldownHref("/dokumentasi", summary);
 

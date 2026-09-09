@@ -38,3 +38,8 @@ export const BRANCH_INFO: Record<string, { name: string; className: string }> = 
   "14284": { name: "JOMBANG AHMAD YANI", className: "B.4" },
   "14285": { name: "SURABAYA BANYU URIP", className: "B.4" },
 };
+
+/** Canonical ordered unit codes — single source of truth with BRANCH_INFO. */
+export type BranchCode = keyof typeof BRANCH_INFO;
+export const BRANCH_CODES = Object.keys(BRANCH_INFO) as BranchCode[];
+

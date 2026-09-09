@@ -9,7 +9,7 @@ import {
   todayISODate,
 } from "@/lib/daily-report-view";
 import { isSupabaseConfigured } from "@/lib/supabase";
-import { formatWIBTimeLabel } from "@/lib/wib";
+import { formatWIBTimeLabel, shiftWIBDate } from "@/lib/wib";
 
 export type HomeMomentSize =
   | "lg-portrait"
@@ -210,97 +210,26 @@ function pickSelectedDate(today: string, availableDates: string[]) {
 }
 
 function lookbackStart(today: string) {
-  const [y, m, d] = today.split("-").map(Number);
-  const start = new Date(y!, m! - 1, d! - LOOKBACK_DAYS);
-  const yy = start.getFullYear();
-  const mm = String(start.getMonth() + 1).padStart(2, "0");
-  const dd = String(start.getDate()).padStart(2, "0");
-  return `${yy}-${mm}-${dd}`;
+  return shiftWIBDate(today, -LOOKBACK_DAYS);
 }
 
 function dummyPayload(today: string): HomepagePayload {
-  const sampleDates = [today];
-  const moments: HomeMomentPhoto[] = [
-    {
-      id: "dummy-1",
-      url: "",
-      branchName: "Surabaya Basuki Rahmat",
-      kodeCabang: "DUMMY",
-      tanggal: today,
-      dateLabel: formatDateShortId(today),
-      activity: "Merchant",
-      size: "lg-portrait",
-    },
-    {
-      id: "dummy-2",
-      url: "",
-      branchName: "Tunjungan Plaza",
-      kodeCabang: "DUMMY",
-      tanggal: today,
-      dateLabel: formatDateShortId(today),
-      activity: "Merchant",
-      size: "md-landscape",
-    },
-    {
-      id: "dummy-3",
-      url: "",
-      branchName: "Darmo",
-      kodeCabang: "DUMMY",
-      tanggal: today,
-      dateLabel: formatDateShortId(today),
-      activity: "Merchant",
-      size: "md-portrait",
-    },
-    {
-      id: "dummy-4",
-      url: "",
-      branchName: "Gubeng",
-      kodeCabang: "DUMMY",
-      tanggal: today,
-      dateLabel: formatDateShortId(today),
-      activity: "Merchant",
-      size: "sm-landscape",
-    },
-  ];
-
+  // Safe empty payload when Supabase is not configured — never invent live activity.
   return {
     configured: false,
     usingDummy: true,
     today,
     glance: {
-      reportsToday: 12,
-      activeBranches: 7,
-      merchantActivities: 5,
-      photosSubmitted: 18,
+      reportsToday: 0,
+      activeBranches: 0,
+      merchantActivities: 0,
+      photosSubmitted: 0,
     },
-    availableDates: sampleDates,
+    availableDates: [],
     selectedDate: today,
-    moments,
-    recent: [
-      {
-        id: "r1",
-        branchName: "Surabaya Basuki Rahmat",
-        jenisProduk: "Merchant",
-        createdAt: new Date().toISOString(),
-        timeLabel: "14:32",
-      },
-      {
-        id: "r2",
-        branchName: "Tunjungan Plaza",
-        jenisProduk: "Tabungan",
-        createdAt: new Date().toISOString(),
-        timeLabel: "13:48",
-      },
-      {
-        id: "r3",
-        branchName: "Darmo",
-        jenisProduk: "Merchant",
-        createdAt: new Date().toISOString(),
-        timeLabel: "12:15",
-      },
-    ],
-    heroPhotos: moments.slice(0, 3),
-    // Real master branches only — no invented report status in dummy mode.
+    moments: [],
+    recent: [],
+    heroPhotos: [],
     spotlight: BRANCH_CODES.map((code) => ({
       kodeCabang: code,
       branchName: branchName(code),

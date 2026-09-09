@@ -2,6 +2,27 @@ import { NextResponse } from "next/server";
 
 export const runtime = "nodejs";
 
+function allowedImageHost(hostname: string): boolean {
+  const configured = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  if (configured) {
+    try {
+      const allowed = new URL(configured).hostname.toLowerCase();
+      if (hostname === allowed || hostname.endsWith(`.${allowed}`)) {
+        return true;
+      }
+    } catch {
+      // fall through
+    }
+  }
+  // Supabase storage / project hosts
+  return (
+    hostname.endsWith(".supabase.co") ||
+    hostname.endsWith(".supabase.in") ||
+    hostname === "127.0.0.1" ||
+    hostname === "localhost"
+  );
+}
+
 /** Proxy gambar dokumentasi (same-origin) agar unduhan feed PNG tidak kena CORS. */
 export async function GET(request: Request) {
   try {
@@ -18,7 +39,17 @@ export async function GET(request: Request) {
     }
 
     if (target.protocol !== "http:" && target.protocol !== "https:") {
-      return NextResponse.json({ error: "protokol tidak diizinkan." }, { status: 400 });
+      return NextResponse.json(
+        { error: "protokol tidak diizinkan." },
+        { status: 400 },
+      );
+    }
+
+    if (!allowedImageHost(target.hostname.toLowerCase())) {
+      return NextResponse.json(
+        { error: "host gambar tidak diizinkan." },
+        { status: 403 },
+      );
     }
 
     const upstream = await fetch(target.toString(), {

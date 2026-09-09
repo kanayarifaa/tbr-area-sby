@@ -30,6 +30,7 @@ export async function GET(request: Request) {
     const isRange = tanggalDari !== tanggalSampai;
 
     const records = await fetchDailyReports({
+      jenisProduk: "Merchant",
       ...(isRange
         ? { tanggalDari, tanggalSampai }
         : { tanggal: tanggalSampai }),

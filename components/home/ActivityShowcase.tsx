@@ -281,7 +281,7 @@ export function ActivityShowcase({ initial }: Props) {
           ) : null}
         </div>
 
-        {data.glance.reportsToday === 0 && !data.usingDummy ? (
+        {data.glance.reportsToday === 0 ? (
           <p className="mt-5 text-sm text-[#7a8a99]">
             Belum ada laporan masuk hari ini.
           </p>
@@ -311,7 +311,7 @@ export function ActivityShowcase({ initial }: Props) {
             Merchant Activity
           </span>
         </div>
-        {data.moments.length > 0 || data.usingDummy ? (
+        {data.moments.length > 0 ? (
           <p className="mt-2 text-sm font-semibold text-[#1c2b3a]">
             {formatDateLongId(data.selectedDate)}
           </p>
@@ -335,7 +335,7 @@ export function ActivityShowcase({ initial }: Props) {
       </section>
 
       {/* Recent Activity */}
-      {(data.recent.length > 0 || data.usingDummy) && (
+      {(data.recent.length > 0) && (
         <section className="relative mx-auto max-w-6xl px-5 pt-12 pb-16 sm:px-8">
           <h2 className="font-display text-2xl font-semibold text-[#003d79]">
             Recent Activity

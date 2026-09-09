@@ -30,6 +30,7 @@ import type {
 } from "@/lib/poster-campaign/types";
 import { MAX_PHOTOS } from "@/lib/poster-campaign/types";
 import { formatDateLongId, todayISODate } from "@/lib/daily-report-view";
+import { shiftWIBDate, WIB_TZ } from "@/lib/wib";
 
 type Props = {
   branchName: string;
@@ -45,9 +46,13 @@ type LibraryPhoto = {
 };
 
 function monthLabel(ym: string) {
-  const d = new Date(`${ym}-01T12:00:00`);
+  const d = new Date(`${ym}-01T12:00:00+07:00`);
   if (Number.isNaN(d.getTime())) return ym;
-  return d.toLocaleDateString("id-ID", { month: "long", year: "numeric" });
+  return d.toLocaleDateString("id-ID", {
+    month: "long",
+    year: "numeric",
+    timeZone: WIB_TZ,
+  });
 }
 
 function libraryFromInput(shots: PosterShot[]): LibraryPhoto[] {
@@ -122,12 +127,9 @@ export function MerchantActivityPosterGenerator({
   const exportRefs = useRef<(HTMLDivElement | null)[]>([]);
   const [mode, setMode] = useState<ActivityMode>(initialMode);
   const [tanggal, setTanggal] = useState(todayISODate);
-  const [tanggalDari, setTanggalDari] = useState(() => {
-    const t = todayISODate();
-    const d = new Date(`${t}T12:00:00`);
-    d.setDate(d.getDate() - 6);
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-  });
+  const [tanggalDari, setTanggalDari] = useState(() =>
+    shiftWIBDate(todayISODate(), -6),
+  );
   const [tanggalSampai, setTanggalSampai] = useState(todayISODate);
   const [bulan, setBulan] = useState(() => todayISODate().slice(0, 7));
   const [variation, setVariation] = useState(0);

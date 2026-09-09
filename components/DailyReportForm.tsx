@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import {
   BRANCH_CODES,
@@ -132,6 +132,7 @@ export function DailyReportForm() {
   const [buktiFiles, setBuktiFiles] = useState<File[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const submitLockRef = useRef(false);
   const [savedLocally, setSavedLocally] = useState(false);
 
   useEffect(() => {
@@ -181,6 +182,7 @@ export function DailyReportForm() {
   }
 
   function clearForm() {
+    if (submitLockRef.current || submitting) return;
     setStep("page1");
     setPage1(emptyPage1());
     setTabungan(emptyTabungan());
@@ -198,10 +200,12 @@ export function DailyReportForm() {
   }
 
   async function onSubmit() {
+    if (submitLockRef.current || submitting) return;
     if (buktiFiles.length === 0) {
       setError("Activity Documentation Photos wajib diupload.");
       return;
     }
+    submitLockRef.current = true;
     setError(null);
     setSubmitting(true);
     try {
@@ -323,7 +327,10 @@ export function DailyReportForm() {
         submissionId: data.id,
         savedLocally: false,
       });
+      // Keep submit lock after success — page navigates away.
+      return;
     } catch (e) {
+      submitLockRef.current = false;
       setError(e instanceof Error ? e.message : "Gagal mengirim report.");
     } finally {
       setSubmitting(false);
@@ -1935,7 +1942,8 @@ export function DailyReportForm() {
             <button
               type="button"
               onClick={clearForm}
-              className="text-sm font-semibold text-[#007dff] hover:underline"
+              disabled={submitting}
+              className="text-sm font-semibold text-[#007dff] hover:underline disabled:cursor-not-allowed disabled:opacity-50"
             >
               Clear form
             </button>

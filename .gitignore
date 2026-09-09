@@ -34,6 +34,12 @@ yarn-error.log*
 .env*
 !.env.example
 
+# secrets / scratch (never commit)
+vercel-env-paste.env
+*.traineddata
+.gf-*.html
+.gform*.html
+
 # vercel
 .vercel
 

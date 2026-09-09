@@ -29,11 +29,14 @@ const S = CANVAS.safe;
 const HEADER_GAP = 32;
 const FOOTER_MIN = 64;
 
-const FALLBACK =
-  "https://images.unsplash.com/photo-1556740749-887f6717d7e4?auto=format&fit=crop&w=900&h=1100&q=80";
+const PLACEHOLDER =
+  "data:image/svg+xml," +
+  encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="1000"><rect fill="#d9e2f0" width="100%" height="100%"/></svg>`,
+  );
 
 function proxied(url: string) {
-  if (!url) return FALLBACK;
+  if (!url) return PLACEHOLDER;
   if (
     url.startsWith("/") ||
     url.startsWith("data:") ||
@@ -218,7 +221,7 @@ function Photo({
           }
           if (!el.dataset.fallback) {
             el.dataset.fallback = "1";
-            el.src = proxied(FALLBACK);
+            el.src = PLACEHOLDER;
           }
         }}
       />

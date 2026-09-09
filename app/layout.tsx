@@ -19,7 +19,10 @@ const caveat = Caveat({
 });
 
 export const metadata: Metadata = {
-  title: "Area Surabaya Pemuda — Transaction & Funding Tools",
+  title: {
+    default: "Transaction & Funding Tools",
+    template: "%s | T&F Tools",
+  },
   description:
     "Portal tools Transaction & Funding Area Surabaya Pemuda.",
   applicationName: "Transaction & Funding Tools",
@@ -29,8 +32,32 @@ export const metadata: Metadata = {
     statusBarStyle: "default",
   },
   icons: {
-    icon: [{ url: "/icon", type: "image/png" }],
-    apple: [{ url: "/apple-icon", type: "image/png" }],
+    icon: [
+      { url: "/favicon.ico", sizes: "16x16 32x32", type: "image/x-icon" },
+      {
+        url: "/tf-tools-icon-v2.png",
+        sizes: "32x32",
+        type: "image/png",
+      },
+      {
+        url: "/tf-tools-icon-v2-192.png",
+        sizes: "192x192",
+        type: "image/png",
+      },
+      {
+        url: "/tf-tools-icon-v2-512.png",
+        sizes: "512x512",
+        type: "image/png",
+      },
+    ],
+    shortcut: ["/tf-tools-icon-v2.png"],
+    apple: [
+      {
+        url: "/apple-touch-icon-v2.png",
+        sizes: "180x180",
+        type: "image/png",
+      },
+    ],
   },
 };
 

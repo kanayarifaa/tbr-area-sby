@@ -4,7 +4,7 @@ import Image from "next/image";
 import { SubmissionSuccessHub } from "@/components/SubmissionSuccessHub";
 
 export const metadata: Metadata = {
-  title: "Report Submitted — Branch Reporting",
+  title: "Report Submitted",
   description: "Laporan berhasil dikirim. Lanjutkan ke posisi cabang atau dokumentasi.",
 };
 

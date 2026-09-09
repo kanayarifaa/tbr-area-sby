@@ -3,6 +3,7 @@ import { ImageResponse } from "next/og";
 export const size = { width: 180, height: 180 };
 export const contentType = "image/png";
 
+/** Apple touch icon — same connected-flow mark, no horizontal Livin logo. */
 export default function AppleIcon() {
   return new ImageResponse(
     (
@@ -20,45 +21,68 @@ export default function AppleIcon() {
         <div
           style={{
             display: "flex",
-            flexDirection: "column",
+            width: 132,
+            height: 132,
+            borderRadius: 34,
+            background: "#007dff",
+            position: "relative",
             alignItems: "center",
             justifyContent: "center",
-            width: 128,
-            height: 128,
-            borderRadius: 32,
-            background: "#007dff",
-            color: "#ffffff",
           }}
         >
           <div
             style={{
-              fontSize: 42,
-              fontWeight: 700,
-              letterSpacing: "-0.03em",
-              lineHeight: 1,
+              position: "absolute",
+              left: 22,
+              top: 72,
+              width: 90,
+              height: 12,
+              borderRadius: 999,
+              background: "#ffffff",
+              transform: "rotate(-18deg)",
             }}
-          >
-            142
-          </div>
+          />
           <div
             style={{
-              marginTop: 8,
-              fontSize: 14,
-              fontWeight: 600,
-              letterSpacing: "0.12em",
-              opacity: 0.9,
+              position: "absolute",
+              left: 18,
+              top: 78,
+              width: 22,
+              height: 22,
+              borderRadius: 999,
+              background: "#ffffff",
             }}
-          >
-            T&amp;F
-          </div>
+          />
+          <div
+            style={{
+              position: "absolute",
+              left: 56,
+              top: 38,
+              width: 18,
+              height: 18,
+              borderRadius: 999,
+              background: "#ffffff",
+            }}
+          />
+          <div
+            style={{
+              position: "absolute",
+              right: 18,
+              top: 68,
+              width: 22,
+              height: 22,
+              borderRadius: 999,
+              background: "#ffffff",
+            }}
+          />
         </div>
         <div
           style={{
             position: "absolute",
-            right: 28,
-            bottom: 28,
-            width: 18,
-            height: 18,
+            right: 26,
+            bottom: 26,
+            width: 22,
+            height: 22,
             borderRadius: 999,
             background: "#ffb81c",
           }}

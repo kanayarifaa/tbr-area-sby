@@ -4,7 +4,9 @@ import type { Metadata } from "next";
 import { EcosystemVisual } from "@/components/home/EcosystemVisual";
 
 export const metadata: Metadata = {
-  title: "Transaction & Funding Tools — Area Surabaya Pemuda",
+  title: {
+    absolute: "Transaction & Funding Tools",
+  },
   description:
     "Tools untuk mendukung aktivitas Transaction & Funding cabang.",
 };

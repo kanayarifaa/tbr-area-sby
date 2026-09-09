@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import { PlatformBreadcrumb } from "@/components/PlatformBreadcrumb";
 
 export const metadata: Metadata = {
-  title: "Activity Tools — Branch Activity Hub",
+  title: "Activity Tools",
   description:
     "Pilih fitur reporting dan monitoring aktivitas cabang.",
 };

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { DokumentasiGallery } from "@/components/DokumentasiGallery";
 
 export const metadata: Metadata = {
-  title: "Merchant Documentation — Area Surabaya Pemuda",
+  title: "Documentation",
   description: "Dokumentasi aktivitas Merchant dari seluruh cabang.",
 };
 

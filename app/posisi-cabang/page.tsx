@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { PosisiCabangPanel } from "@/components/PosisiCabangPanel";
 
 export const metadata: Metadata = {
-  title: "Merchant Branch Position — Area Surabaya Pemuda",
+  title: "Branch Position",
   description: "Posisi cabang berdasarkan aktivitas Merchant.",
 };
 

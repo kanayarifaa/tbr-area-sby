@@ -3,7 +3,7 @@ import { ActivityShowcase } from "@/components/home/ActivityShowcase";
 import { getHomepageData } from "@/lib/homepage-data";
 
 export const metadata: Metadata = {
-  title: "Branch Activity Hub — Area Surabaya Pemuda",
+  title: "Branch Activity Hub",
   description:
     "Lihat aktivitas dan perkembangan reporting cabang Area Surabaya Pemuda.",
 };

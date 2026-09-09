@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import { DailyReportForm } from "@/components/DailyReportForm";
 
 export const metadata: Metadata = {
-  title: "Branch Reporting — Daily Activity",
+  title: "Branch Reporting",
   description:
     "Isi laporan kunjungan dan akuisisi harian cabang Area Surabaya Pemuda.",
 };

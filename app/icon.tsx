@@ -3,7 +3,7 @@ import { ImageResponse } from "next/og";
 export const size = { width: 32, height: 32 };
 export const contentType = "image/png";
 
-/** Compact square brand mark for browser tabs (not the horizontal Livin wordmark). */
+/** Square-safe T&F mark: connected flow + yellow accent (readable at 16–32px). */
 export default function Icon() {
   return new ImageResponse(
     (
@@ -21,19 +21,61 @@ export default function Icon() {
         <div
           style={{
             display: "flex",
+            width: 26,
+            height: 26,
+            borderRadius: 7,
+            background: "#007dff",
+            position: "relative",
             alignItems: "center",
             justifyContent: "center",
-            width: 22,
-            height: 22,
-            borderRadius: 6,
-            background: "#007dff",
-            color: "#ffffff",
-            fontSize: 10,
-            fontWeight: 700,
-            letterSpacing: "-0.02em",
           }}
         >
-          142
+          {/* Connected flow — three nodes + curve implied by layout */}
+          <div
+            style={{
+              position: "absolute",
+              left: 4,
+              top: 15,
+              width: 18,
+              height: 3,
+              borderRadius: 999,
+              background: "#ffffff",
+              transform: "rotate(-18deg)",
+            }}
+          />
+          <div
+            style={{
+              position: "absolute",
+              left: 3,
+              top: 16,
+              width: 5,
+              height: 5,
+              borderRadius: 999,
+              background: "#ffffff",
+            }}
+          />
+          <div
+            style={{
+              position: "absolute",
+              left: 11,
+              top: 8,
+              width: 4,
+              height: 4,
+              borderRadius: 999,
+              background: "#ffffff",
+            }}
+          />
+          <div
+            style={{
+              position: "absolute",
+              right: 3,
+              top: 14,
+              width: 5,
+              height: 5,
+              borderRadius: 999,
+              background: "#ffffff",
+            }}
+          />
         </div>
         <div
           style={{

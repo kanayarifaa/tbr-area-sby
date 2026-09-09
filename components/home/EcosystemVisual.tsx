@@ -10,34 +10,9 @@ type BranchItem = {
   label: string;
 };
 
-type LabelSlot = {
-  id: string;
-  top: string;
-  left?: string;
-  right?: string;
-  align: "left" | "right";
-  /** Desktop-only slots are hidden on compact layouts */
-  desktopOnly?: boolean;
-};
-
-/** Curated, collision-safe label anchors outside the protected center. */
-const DESKTOP_SLOTS: LabelSlot[] = [
-  { id: "leftTop", top: "10%", left: "2%", align: "left" },
-  { id: "leftMid", top: "38%", left: "0%", align: "left" },
-  { id: "leftBot", top: "66%", left: "3%", align: "left" },
-  { id: "rightTop", top: "12%", right: "1%", align: "right" },
-  { id: "rightMid", top: "42%", right: "0%", align: "right" },
-  { id: "rightBot", top: "70%", right: "4%", align: "right" },
-  { id: "lower", top: "88%", left: "34%", align: "left", desktopOnly: true },
-];
-
-const MOBILE_SLOTS: LabelSlot[] = [
-  { id: "m1", top: "8%", left: "2%", align: "left" },
-  { id: "m2", top: "8%", right: "2%", align: "right" },
-  { id: "m3", top: "88%", left: "18%", align: "left" },
-];
-
 const ROTATE_MS = 6500;
+const DESKTOP_RAIL_COUNT = 3;
+const MOBILE_LABEL_COUNT = 3;
 
 function shortenBranchLabel(name: string) {
   return name.replace(/^SURABAYA\s+/i, "").trim();
@@ -59,9 +34,40 @@ function hash01(seed: string) {
   return (h >>> 0) / 4294967295;
 }
 
+function BranchLabel({
+  label,
+  align,
+  reduceMotion,
+}: {
+  label: string;
+  align: "left" | "right" | "center";
+  reduceMotion: boolean;
+}) {
+  return (
+    <div
+      className={`tf-label-fade flex max-w-full items-start gap-1.5 ${
+        align === "right"
+          ? "justify-end text-right"
+          : align === "center"
+            ? "justify-center text-center"
+            : "justify-start text-left"
+      }`}
+    >
+      <span
+        className={`mt-[0.35em] h-1.5 w-1.5 shrink-0 rounded-full bg-[#007dff] ${
+          !reduceMotion ? "tf-node-pulse" : ""
+        }`}
+      />
+      <span className="line-clamp-2 text-[11px] leading-snug font-semibold tracking-wide text-[#1c2b3a] sm:text-[12px]">
+        {label}
+      </span>
+    </div>
+  );
+}
+
 /**
- * Editorial “Connected Branch Landscape” — brand visual, not a network chart.
- * Labels only render in predefined safe slots that never enter the protected center.
+ * Editorial “Connected Branch Landscape” with fixed left/right rails.
+ * Labels never enter the protected center identity zone.
  */
 export function EcosystemVisual() {
   const branches = useMemo(() => buildBranches(), []);
@@ -86,8 +92,9 @@ export function EcosystemVisual() {
     };
   }, []);
 
-  const slots = compact ? MOBILE_SLOTS : DESKTOP_SLOTS;
-  const labelCount = slots.length;
+  const labelCount = compact
+    ? MOBILE_LABEL_COUNT
+    : DESKTOP_RAIL_COUNT * 2;
 
   useEffect(() => {
     if (reduceMotion || branches.length === 0) return;
@@ -99,208 +106,258 @@ export function EcosystemVisual() {
 
   const start = (batch * labelCount) % Math.max(branches.length, 1);
 
-  const highlighted = useMemo(() => {
+  const rotating = useMemo(() => {
     if (branches.length === 0) return [];
     return Array.from({ length: labelCount }, (_, i) => {
       return branches[(start + i) % branches.length]!;
     });
   }, [branches, start, labelCount]);
 
-  const ribbonMarkers = useMemo(() => {
-    // Markers sit only along the ribbon path — not near the protected center text.
-    return branches.map((b, i) => {
-      const t = (i + 0.35) / Math.max(branches.length, 1);
-      // Sample the main flow curve (viewBox 480×400)
-      const x = 36 + t * 408 + (hash01(`${b.code}:rx`) - 0.5) * 18;
-      const y =
-        78 +
-        Math.sin(t * Math.PI * 1.15 + 0.15) * 58 +
-        t * 48 +
-        (hash01(`${b.code}:ry`) - 0.5) * 14;
+  const leftRail = rotating.slice(0, DESKTOP_RAIL_COUNT);
+  const rightRail = rotating.slice(
+    DESKTOP_RAIL_COUNT,
+    DESKTOP_RAIL_COUNT * 2,
+  );
+  const mobileLabels = rotating.slice(0, MOBILE_LABEL_COUNT);
+
+  /** Nodes only along side arcs — never through the protected center text band. */
+  const sideNodes = useMemo(() => {
+    return branches.slice(0, compact ? 10 : 18).map((b, i) => {
+      const side = i % 2 === 0 ? "left" : "right";
+      const t = Math.floor(i / 2) / Math.max(Math.ceil(branches.length / 2) - 1, 1);
+      const x =
+        side === "left"
+          ? 28 + hash01(`${b.code}:x`) * 52
+          : 400 + hash01(`${b.code}:x`) * 52;
+      const y = 70 + t * 230 + (hash01(`${b.code}:y`) - 0.5) * 18;
       return {
         code: b.code,
-        x: Math.min(448, Math.max(28, x)),
-        y: Math.min(210, Math.max(58, y)),
-        r: 1.8 + hash01(`${b.code}:rr`) * 2.2,
+        x,
+        y: Math.min(320, Math.max(48, y)),
+        r: 1.6 + hash01(`${b.code}:r`) * 2.4,
+        opacity: 0.22 + hash01(`${b.code}:o`) * 0.35,
       };
     });
-  }, [branches]);
+  }, [branches, compact]);
 
   return (
     <div
       aria-hidden
-      className="relative mx-auto h-[300px] w-full max-w-[440px] sm:h-[370px] sm:max-w-none lg:h-[400px] lg:translate-x-1"
+      className="relative mx-auto w-full max-w-[460px] sm:max-w-none lg:translate-x-1"
     >
-      {/* Atmosphere — soft depth only */}
-      <div className="tf-float-a pointer-events-none absolute -top-10 right-[-8%] h-56 w-56 rounded-full bg-[#007dff]/18 blur-3xl" />
-      <div className="tf-float-b pointer-events-none absolute bottom-[-6%] left-[-10%] h-48 w-48 rounded-full bg-[#003d79]/12 blur-3xl" />
-      <div className="pointer-events-none absolute top-[42%] left-[42%] h-36 w-36 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#007dff]/[0.09] blur-2xl" />
+      {/* Atmosphere */}
+      <div className="tf-float-a pointer-events-none absolute -top-8 right-[-6%] h-52 w-52 rounded-full bg-[#007dff]/16 blur-3xl" />
+      <div className="tf-float-b pointer-events-none absolute bottom-[-4%] left-[-8%] h-44 w-44 rounded-full bg-[#003d79]/10 blur-3xl" />
+      <div className="pointer-events-none absolute top-1/2 left-1/2 h-40 w-40 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#007dff]/[0.08] blur-2xl" />
       <div
-        className="pointer-events-none absolute inset-6 opacity-[0.22]"
+        className="pointer-events-none absolute inset-4 opacity-[0.18] sm:inset-6"
         style={{
           backgroundImage:
-            "radial-gradient(circle at 1px 1px, rgba(0,61,121,0.11) 1px, transparent 0)",
-          backgroundSize: "15px 15px",
+            "radial-gradient(circle at 1px 1px, rgba(0,61,121,0.12) 1px, transparent 0)",
+          backgroundSize: "16px 16px",
           maskImage:
-            "radial-gradient(ellipse at 55% 40%, black 20%, transparent 70%)",
+            "radial-gradient(ellipse at 50% 45%, black 18%, transparent 72%)",
           WebkitMaskImage:
-            "radial-gradient(ellipse at 55% 40%, black 20%, transparent 70%)",
+            "radial-gradient(ellipse at 50% 45%, black 18%, transparent 72%)",
         }}
       />
 
-      {/* Ultra-low watermark for editorial depth */}
-      <p
-        className="pointer-events-none absolute top-[18%] left-[28%] z-0 select-none font-display text-[7.5rem] leading-none font-semibold tracking-tight text-[#003d79]/[0.04] sm:text-[9rem]"
-        aria-hidden
-      >
-        142
-      </p>
-
-      {/* ZONE B — Visual flow (behind protected copy, above atmosphere) */}
+      {/* Background flow — behind rails & identity; never fights type */}
       <svg
-        viewBox="0 0 480 400"
-        className="absolute inset-0 z-[1] h-full w-full"
+        viewBox="0 0 480 360"
+        className="pointer-events-none absolute inset-0 z-0 h-full w-full"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
+        preserveAspectRatio="xMidYMid slice"
       >
         <defs>
-          <linearGradient id="tfLandscapeRibbon" x1="0%" y1="0%" x2="100%" y2="40%">
-            <stop offset="0%" stopColor="#4eb0e5" stopOpacity="0.12" />
-            <stop offset="35%" stopColor="#007dff" stopOpacity="0.55" />
-            <stop offset="70%" stopColor="#003d79" stopOpacity="0.35" />
-            <stop offset="100%" stopColor="#4eb0e5" stopOpacity="0.1" />
+          <linearGradient id="tfRailRibbon" x1="0%" y1="0%" x2="100%" y2="30%">
+            <stop offset="0%" stopColor="#4eb0e5" stopOpacity="0.1" />
+            <stop offset="40%" stopColor="#007dff" stopOpacity="0.42" />
+            <stop offset="70%" stopColor="#003d79" stopOpacity="0.28" />
+            <stop offset="100%" stopColor="#4eb0e5" stopOpacity="0.08" />
           </linearGradient>
-          <linearGradient id="tfLandscapeTrail" x1="0%" y1="0%" x2="100%" y2="0%">
+          <linearGradient id="tfRailTrail" x1="0%" y1="0%" x2="100%" y2="0%">
             <stop offset="0%" stopColor="#007dff" stopOpacity="0" />
-            <stop offset="50%" stopColor="#007dff" stopOpacity="0.14" />
+            <stop offset="45%" stopColor="#007dff" stopOpacity="0.12" />
             <stop offset="100%" stopColor="#007dff" stopOpacity="0" />
           </linearGradient>
         </defs>
 
-        {/* Soft trail under the main ribbon */}
         <path
-          d="M20 105 C110 55, 190 145, 265 128 C340 110, 390 70, 470 95"
-          stroke="url(#tfLandscapeTrail)"
-          strokeWidth="18"
+          d="M8 88 C90 42, 170 128, 240 112 C310 96, 380 52, 472 78"
+          stroke="url(#tfRailTrail)"
+          strokeWidth="16"
           strokeLinecap="round"
-          className={compact ? "opacity-40" : undefined}
+          className={compact ? "opacity-35" : undefined}
+        />
+        <path
+          id="tf-rail-flow"
+          d="M8 88 C90 42, 170 128, 240 112 C310 96, 380 52, 472 78"
+          stroke="url(#tfRailRibbon)"
+          strokeWidth={compact ? 2.2 : 3}
+          strokeLinecap="round"
+          opacity={0.85}
         />
 
-        {/* Main expressive ribbon */}
-        <path
-          id="tf-landscape-flow"
-          d="M20 105 C110 55, 190 145, 265 128 C340 110, 390 70, 470 95"
-          stroke="url(#tfLandscapeRibbon)"
-          strokeWidth={compact ? 2.4 : 3.2}
-          strokeLinecap="round"
-        />
-
-        {/* Secondary paths — max 2, kept away from protected center */}
         {!compact ? (
           <>
             <path
-              d="M40 300 C120 250, 180 320, 250 305"
+              d="M18 280 C95 240, 150 300, 210 285"
               stroke="#003d79"
-              strokeOpacity="0.12"
-              strokeWidth="1.5"
+              strokeOpacity="0.1"
+              strokeWidth="1.4"
               strokeLinecap="round"
             />
             <path
-              d="M280 318 C340 300, 390 340, 455 320"
+              d="M270 292 C340 275, 400 310, 465 290"
               stroke="#007dff"
-              strokeOpacity="0.16"
-              strokeWidth="1.5"
+              strokeOpacity="0.14"
+              strokeWidth="1.4"
               strokeLinecap="round"
             />
           </>
         ) : null}
 
-        {ribbonMarkers.map((m) => (
+        {sideNodes.map((n) => (
           <circle
-            key={m.code}
-            cx={m.x}
-            cy={m.y}
-            r={compact ? m.r * 0.75 : m.r}
+            key={n.code}
+            cx={n.x}
+            cy={n.y}
+            r={compact ? n.r * 0.7 : n.r}
             fill="#007dff"
-            fillOpacity={0.28 + hash01(m.code) * 0.35}
+            fillOpacity={n.opacity}
           />
         ))}
 
-        {/* Controlled yellow accent on the ribbon */}
-        <circle cx="340" cy="108" r="4.5" fill="#ffb81c" fillOpacity="0.95" />
+        <circle cx="352" cy="78" r="4.2" fill="#ffb81c" fillOpacity="0.95" />
         <circle
-          cx="340"
-          cy="108"
-          r="9"
+          cx="352"
+          cy="78"
+          r="8.5"
           stroke="#ffb81c"
-          strokeOpacity="0.28"
+          strokeOpacity="0.26"
           strokeWidth="1"
         />
 
         {!reduceMotion && !compact ? (
-          <circle r="2.8" fill="#ffb81c" className="tf-flow-dot">
+          <circle r="2.6" fill="#ffb81c" className="tf-flow-dot">
             <animateMotion dur="18s" repeatCount="indefinite">
-              <mpath href="#tf-landscape-flow" />
+              <mpath href="#tf-rail-flow" />
             </animateMotion>
           </circle>
         ) : null}
       </svg>
 
-      {/* ZONE A — Area identity (protected, highest priority) */}
-      <div
-        className="absolute top-[26%] left-[22%] z-[3] w-[58%] max-w-[240px] sm:left-[26%] sm:w-[50%] sm:max-w-[250px]"
-        data-protected-zone="area-identity"
+      {/* Watermark — behind identity only */}
+      <p
+        className="pointer-events-none absolute top-[22%] left-1/2 z-[1] -translate-x-1/2 select-none font-display text-[6.5rem] leading-none font-semibold tracking-tight text-[#003d79]/[0.045] sm:text-[8rem]"
+        aria-hidden
       >
-        {/* Soft plate so flow/markers never fight the type */}
-        <div className="rounded-[22px] bg-[#e8eef5]/88 px-3 py-3 backdrop-blur-[2px] sm:px-4 sm:py-4">
+        {branchCount}
+      </p>
+
+      {/* Desktop: LEFT RAIL · CENTER · RIGHT RAIL */}
+      <div className="relative z-[2] hidden min-h-[340px] grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)_minmax(0,1fr)] items-stretch gap-2 px-1 py-2 sm:grid sm:min-h-[380px] lg:min-h-[400px] lg:gap-3">
+        {/* Left rail — confined to ~0–25% column */}
+        <div className="flex min-w-0 flex-col justify-between py-6 pr-1">
+          {leftRail.map((b) => (
+            <BranchLabel
+              key={`L-${batch}-${b.code}`}
+              label={b.label}
+              align="left"
+              reduceMotion={reduceMotion}
+            />
+          ))}
+        </div>
+
+        {/* Protected center identity */}
+        <div
+          className="flex min-w-0 items-center justify-center px-1"
+          data-protected-zone="area-identity"
+        >
+          <div className="relative w-full max-w-[250px] px-3 py-5 text-center sm:px-4 sm:py-6">
+            <div
+              className="pointer-events-none absolute inset-0 -z-10 rounded-[28px]"
+              style={{
+                background:
+                  "radial-gradient(ellipse at 50% 40%, rgba(232,238,245,0.92) 0%, rgba(232,238,245,0.72) 55%, rgba(232,238,245,0.2) 100%)",
+                backdropFilter: "blur(2px)",
+              }}
+            />
+            <p className="text-[10px] font-semibold tracking-[0.22em] text-[#4eb0e5] uppercase">
+              Area Network
+            </p>
+            <p className="mt-1.5 font-display text-[4.25rem] leading-none font-semibold tracking-tight text-[#003d79] sm:text-[4.75rem]">
+              {branchCount}
+            </p>
+            <p className="mt-1.5 text-sm font-semibold tracking-[0.18em] text-[#007dff] uppercase">
+              Branches
+            </p>
+            <p className="mt-3.5 text-sm font-semibold text-[#1c2b3a]">
+              Area Surabaya Pemuda
+            </p>
+            <p className="mx-auto mt-1.5 max-w-[15rem] text-[11px] leading-relaxed text-[#5f6f7f]">
+              Connected in one Transaction &amp; Funding ecosystem
+            </p>
+          </div>
+        </div>
+
+        {/* Right rail — confined to ~75–100% column */}
+        <div className="flex min-w-0 flex-col justify-between py-6 pl-1">
+          {rightRail.map((b) => (
+            <BranchLabel
+              key={`R-${batch}-${b.code}`}
+              label={b.label}
+              align="right"
+              reduceMotion={reduceMotion}
+            />
+          ))}
+        </div>
+      </div>
+
+      {/* Mobile: center identity + 3 labels below (no side rails) */}
+      <div className="relative z-[2] flex flex-col items-center px-2 pt-4 pb-2 sm:hidden">
+        <div
+          className="relative w-full max-w-[260px] px-4 py-5 text-center"
+          data-protected-zone="area-identity-mobile"
+        >
+          <div
+            className="pointer-events-none absolute inset-0 -z-10 rounded-[26px]"
+            style={{
+              background:
+                "radial-gradient(ellipse at 50% 40%, rgba(232,238,245,0.94) 0%, rgba(232,238,245,0.75) 58%, rgba(232,238,245,0.15) 100%)",
+              backdropFilter: "blur(2px)",
+            }}
+          />
           <p className="text-[10px] font-semibold tracking-[0.22em] text-[#4eb0e5] uppercase">
             Area Network
           </p>
-          <p className="mt-1 font-display text-[4rem] leading-none font-semibold tracking-tight text-[#003d79] sm:text-[4.75rem]">
+          <p className="mt-1 font-display text-[3.75rem] leading-none font-semibold tracking-tight text-[#003d79]">
             {branchCount}
           </p>
-          <p className="mt-1 text-sm font-semibold tracking-[0.18em] text-[#007dff] uppercase">
+          <p className="mt-1.5 text-sm font-semibold tracking-[0.18em] text-[#007dff] uppercase">
             Branches
           </p>
           <p className="mt-3 text-sm font-semibold text-[#1c2b3a]">
             Area Surabaya Pemuda
           </p>
-          <p className="mt-1 text-[11px] leading-relaxed text-[#5f6f7f]">
+          <p className="mx-auto mt-1 max-w-[14rem] text-[11px] leading-relaxed text-[#5f6f7f]">
             Connected in one Transaction &amp; Funding ecosystem
           </p>
         </div>
-      </div>
 
-      {/* ZONE C — Branch name clusters in safe slots only */}
-      {highlighted.map((b, i) => {
-        const slot = slots[i];
-        if (!slot) return null;
-        return (
-          <div
-            key={`${slot.id}-${batch}-${b.code}`}
-            className={`tf-label-fade pointer-events-none absolute z-[4] flex max-w-[9rem] items-center gap-1.5 sm:max-w-[10.5rem] ${
-              slot.desktopOnly ? "hidden sm:flex" : "flex"
-            }`}
-            style={{
-              top: slot.top,
-              left: slot.left,
-              right: slot.right,
-              justifyContent:
-                slot.align === "right" ? "flex-end" : "flex-start",
-              textAlign: slot.align,
-            }}
-          >
-            <span
-              className={`h-1.5 w-1.5 shrink-0 rounded-full bg-[#007dff] ${
-                !reduceMotion ? "tf-node-pulse" : ""
-              }`}
+        <div className="mt-5 grid w-full max-w-[300px] grid-cols-1 gap-2.5 px-2">
+          {mobileLabels.map((b) => (
+            <BranchLabel
+              key={`M-${batch}-${b.code}`}
+              label={b.label}
+              align="left"
+              reduceMotion={reduceMotion}
             />
-            <span className="truncate text-[11px] font-semibold tracking-wide text-[#1c2b3a] sm:text-xs">
-              {b.label}
-            </span>
-          </div>
-        );
-      })}
+          ))}
+        </div>
+      </div>
     </div>
   );
 }

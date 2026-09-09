@@ -32,32 +32,33 @@ export const metadata: Metadata = {
     statusBarStyle: "default",
   },
   icons: {
+    // Versioned public paths (cache-bust) + App Router app/icon.png / apple-icon.png
     icon: [
       {
-        url: "/tf-tools-icon-v3.png",
+        url: "/site-icon-v4.png",
         sizes: "32x32",
         type: "image/png",
       },
       {
-        url: "/tf-tools-favicon-v3.ico",
+        url: "/site-favicon-v4.ico",
         sizes: "16x16 32x32",
         type: "image/x-icon",
       },
       {
-        url: "/tf-tools-icon-v3-192.png",
+        url: "/site-icon-v4-192.png",
         sizes: "192x192",
         type: "image/png",
       },
       {
-        url: "/tf-tools-icon-v3-512.png",
+        url: "/site-icon-v4-512.png",
         sizes: "512x512",
         type: "image/png",
       },
     ],
-    shortcut: ["/tf-tools-icon-v3.png"],
+    shortcut: ["/site-icon-v4.png"],
     apple: [
       {
-        url: "/apple-touch-icon-v3.png",
+        url: "/site-icon-v4-180.png",
         sizes: "180x180",
         type: "image/png",
       },

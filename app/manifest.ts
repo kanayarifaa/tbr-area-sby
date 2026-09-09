@@ -12,25 +12,25 @@ export default function manifest(): MetadataRoute.Manifest {
     theme_color: "#003d79",
     icons: [
       {
-        src: "/tf-tools-icon-v3.png",
+        src: "/site-icon-v4.png",
         sizes: "32x32",
         type: "image/png",
         purpose: "any",
       },
       {
-        src: "/tf-tools-icon-v3-192.png",
+        src: "/site-icon-v4-192.png",
         sizes: "192x192",
         type: "image/png",
         purpose: "any",
       },
       {
-        src: "/tf-tools-icon-v3-512.png",
+        src: "/site-icon-v4-512.png",
         sizes: "512x512",
         type: "image/png",
         purpose: "any",
       },
       {
-        src: "/apple-touch-icon-v3.png",
+        src: "/site-icon-v4-180.png",
         sizes: "180x180",
         type: "image/png",
         purpose: "any",

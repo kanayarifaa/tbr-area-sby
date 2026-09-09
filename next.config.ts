@@ -1,6 +1,13 @@
 import type { NextConfig } from "next";
 
-const iconCacheHeaders = [
+const iconNoStore = [
+  {
+    key: "Cache-Control",
+    value: "public, max-age=0, must-revalidate",
+  },
+] as const;
+
+const iconVersioned = [
   {
     key: "Cache-Control",
     value: "public, max-age=86400, must-revalidate",
@@ -10,34 +17,30 @@ const iconCacheHeaders = [
 const nextConfig: NextConfig = {
   async headers() {
     return [
+      // Browsers auto-request /favicon.ico — never let a stale Vercel ICO stick.
       {
         source: "/favicon.ico",
-        headers: [
-          {
-            key: "Cache-Control",
-            value: "public, max-age=0, must-revalidate",
-          },
-        ],
+        headers: [...iconNoStore],
       },
       {
-        source: "/tf-tools-favicon-v3.ico",
-        headers: [...iconCacheHeaders],
+        source: "/site-favicon-v4.ico",
+        headers: [...iconVersioned],
       },
       {
-        source: "/tf-tools-icon-v3.png",
-        headers: [...iconCacheHeaders],
+        source: "/site-icon-v4.png",
+        headers: [...iconVersioned],
       },
       {
-        source: "/tf-tools-icon-v3-192.png",
-        headers: [...iconCacheHeaders],
+        source: "/site-icon-v4-180.png",
+        headers: [...iconVersioned],
       },
       {
-        source: "/tf-tools-icon-v3-512.png",
-        headers: [...iconCacheHeaders],
+        source: "/site-icon-v4-192.png",
+        headers: [...iconVersioned],
       },
       {
-        source: "/apple-touch-icon-v3.png",
-        headers: [...iconCacheHeaders],
+        source: "/site-icon-v4-512.png",
+        headers: [...iconVersioned],
       },
     ];
   },

@@ -2,6 +2,8 @@ import { ImageResponse } from "next/og";
 
 export const size = { width: 32, height: 32 };
 export const contentType = "image/png";
+/** Bust stale Vercel triangle caches — v3 connected-flow mark. */
+export const id = "tf-tools-icon-v3";
 
 /** Square-safe T&F mark: connected flow + yellow accent (readable at 16–32px). */
 export default function Icon() {

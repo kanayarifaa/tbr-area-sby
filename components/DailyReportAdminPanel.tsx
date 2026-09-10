@@ -22,6 +22,7 @@ import {
   seedLocalMerchantReports,
 } from "@/lib/daily-report-local-store";
 import { getWIBDate } from "@/lib/wib";
+import { TabunganCifReferencePanel } from "@/components/TabunganCifReferencePanel";
 
 function isImageName(name: string) {
   return /\.(jpe?g|png|gif|webp|heic|heif)$/i.test(name);
@@ -372,6 +373,64 @@ export function DailyReportAdminPanel() {
     }
   }
 
+  async function onExportTabunganActivity() {
+    if (!tanggalDari || !tanggalSampai) {
+      setError("Isi tanggal mulai dan tanggal selesai untuk Activity Tabungan.");
+      return;
+    }
+    if (tanggalDari > tanggalSampai) {
+      setError("Tanggal mulai tidak boleh melebihi tanggal selesai.");
+      return;
+    }
+
+    setExporting(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/daily-report/tabungan-activity-export", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          [ADMIN_PASSWORD_HEADER]: password,
+        },
+        body: JSON.stringify({
+          tanggalDari,
+          tanggalSampai,
+          kodeCabang: kodeCabang || undefined,
+        }),
+      });
+
+      if (!res.ok) {
+        const data = (await res.json().catch(() => ({}))) as {
+          error?: string;
+          code?: string;
+        };
+        if (data.code === "CIF_REFERENCE_MISSING") {
+          throw new Error(
+            "Reference file Open New CIF 3P+1i belum tersedia. Upload Reference File di bagian Tabungan Reference.",
+          );
+        }
+        throw new Error(data.error || "Gagal export Activity Tabungan.");
+      }
+
+      const blob = await res.blob();
+      const disposition = res.headers.get("Content-Disposition") || "";
+      const match = /filename="([^"]+)"/.exec(disposition);
+      const filename = match?.[1] || "activity-tabungan.xlsx";
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (e) {
+      setError(
+        e instanceof Error ? e.message : "Gagal export Activity Tabungan.",
+      );
+    } finally {
+      setExporting(false);
+    }
+  }
+
   async function onSeedExample() {
     setSeeding(true);
     setError(null);
@@ -583,6 +642,16 @@ export function DailyReportAdminPanel() {
                   {exporting ? "Exporting…" : "Merchant Recap DTD + MTD"}
                 </button>
               )}
+              {(jenisProduk === "Tabungan" || jenisProduk === "") && (
+                <button
+                  type="button"
+                  onClick={() => void onExportTabunganActivity()}
+                  disabled={exporting || !tanggalDari || !tanggalSampai}
+                  className="rounded-full bg-[#003d79] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#002f5c] disabled:opacity-50"
+                >
+                  {exporting ? "Exporting…" : "Activity Tabungan Excel"}
+                </button>
+              )}
             </div>
             <p className="mt-3 text-xs text-[#7a8a99]">
               Pilihan per produk tersedia di bawah.
@@ -619,6 +688,8 @@ export function DailyReportAdminPanel() {
           </p>
         )}
       </section>
+
+      <TabunganCifReferencePanel password={password} />
 
       {!filterApplied ? (
         <p className="rounded-[24px] bg-white px-6 py-8 text-center text-sm text-[#7a8a99] shadow-[0_10px_40px_rgba(0,61,121,0.08)]">

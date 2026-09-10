@@ -29,6 +29,16 @@ Kalau sukses, akan ada:
 
 Cek: **Table Editor** → harus ada tabel `daily_reports`. **Storage** → harus ada bucket `daily-report-bukti`.
 
+### Langkah 2b — Tabel referensi Tabungan (Open New CIF 3P+1i)
+
+Untuk export **Activity Tabungan**, jalankan juga file:
+
+`supabase/tabungan-cif-references.sql`
+
+Ini membuat tabel **`tabungan_cif_references`** (dataset aktif + riwayat upload Admin).
+
+Cek: **Table Editor** → harus ada `tabungan_cif_references`.
+
 ---
 
 ## Langkah 3 — Ambil API keys
@@ -75,8 +85,8 @@ Vercel → project → **Settings** → **Environment Variables** → tambah **s
 | Role | Halaman | Bisa apa |
 |------|---------|----------|
 | **PIC cabang** | `/daily-report` | Isi form + upload bukti (data masuk Supabase) |
-| **Admin** | Menu ⋯ → Admin (username + password) | Data Daily Report + QRIS tool |
-| **PIC** | — | Tidak bisa lihat Excel / semua bukti orang lain |
+| **Admin** | Menu ⋯ → Admin (username + password) | Data Daily Report, upload referensi Open New CIF 3P+1i, + QRIS tool |
+| **PIC** | — | Tidak bisa lihat Excel / semua bukti orang lain / upload referensi CIF |
 
 ---
 

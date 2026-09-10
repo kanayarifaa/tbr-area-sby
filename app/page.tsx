@@ -53,26 +53,6 @@ export default function Home() {
             priority
           />
         </div>
-        <details className="relative">
-          <summary className="flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-full bg-white text-xl leading-none text-[#003d79] shadow-sm ring-1 ring-[#e4e9ef] transition hover:bg-[#eef7ff] [&::-webkit-details-marker]:hidden">
-            <span aria-hidden>⋯</span>
-            <span className="sr-only">Open menu</span>
-          </summary>
-          <div className="absolute right-0 z-20 mt-2 min-w-44 overflow-hidden rounded-2xl bg-white p-1.5 text-sm shadow-[0_12px_30px_rgba(0,0,0,0.12)] ring-1 ring-[#d9e2f3]">
-            <Link
-              href="/activity"
-              className="block rounded-xl px-4 py-3 font-semibold text-[#003d79] transition hover:bg-[#eef7ff]"
-            >
-              Branch Activity Hub
-            </Link>
-            <Link
-              href="/admin"
-              className="block rounded-xl px-4 py-3 font-semibold text-[#003d79] transition hover:bg-[#fff8e8]"
-            >
-              Admin
-            </Link>
-          </div>
-        </details>
       </div>
 
       <section className="relative mx-auto grid max-w-6xl gap-8 px-5 pt-12 pb-8 sm:gap-10 sm:px-8 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:pt-16">

@@ -214,12 +214,6 @@ export function ActivityShowcase({ initial }: Props) {
             priority
           />
         </Link>
-        <Link
-          href="/"
-          className="text-xs font-semibold tracking-wide text-[#007dff] uppercase"
-        >
-          ← Tools
-        </Link>
       </div>
 
       <div className="relative mx-auto max-w-6xl px-5 sm:px-8">

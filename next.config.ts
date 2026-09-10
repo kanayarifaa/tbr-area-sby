@@ -11,6 +11,7 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
+        // Browsers still request /favicon.ico by default — keep bytes fresh.
         source: "/favicon.ico",
         headers: [
           {
@@ -19,11 +20,12 @@ const nextConfig: NextConfig = {
           },
         ],
       },
-      { source: "/tf-icon-v5.png", headers: [...versioned] },
-      { source: "/tf-icon-v5.ico", headers: [...versioned] },
-      { source: "/tf-icon-v5-180.png", headers: [...versioned] },
-      { source: "/tf-icon-v5-192.png", headers: [...versioned] },
-      { source: "/tf-icon-v5-512.png", headers: [...versioned] },
+      { source: "/tf-tools-icon-v6.png", headers: [...versioned] },
+      { source: "/tf-tools-icon-v6-32.png", headers: [...versioned] },
+      { source: "/tf-tools-icon-v6.ico", headers: [...versioned] },
+      { source: "/tf-tools-icon-v6-180.png", headers: [...versioned] },
+      { source: "/tf-tools-icon-v6-192.png", headers: [...versioned] },
+      { source: "/tf-tools-icon-v6-512.png", headers: [...versioned] },
     ];
   },
 };

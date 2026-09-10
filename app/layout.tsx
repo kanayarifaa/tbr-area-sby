@@ -33,33 +33,38 @@ export const metadata: Metadata = {
     statusBarStyle: "default",
   },
   icons: {
-    // Brand-new versioned paths — browsers must not keep using cached Vercel /favicon.ico
+    // Canonical versioned assets — do not rely on cached /favicon.ico alone.
     icon: [
       {
-        url: "/tf-icon-v5.png",
+        url: "/tf-tools-icon-v6-32.png",
         sizes: "32x32",
         type: "image/png",
       },
       {
-        url: "/tf-icon-v5.ico",
-        sizes: "16x16 32x32",
+        url: "/tf-tools-icon-v6.png",
+        sizes: "64x64",
+        type: "image/png",
+      },
+      {
+        url: "/tf-tools-icon-v6.ico",
+        sizes: "16x16 32x32 48x48",
         type: "image/x-icon",
       },
       {
-        url: "/tf-icon-v5-192.png",
+        url: "/tf-tools-icon-v6-192.png",
         sizes: "192x192",
         type: "image/png",
       },
       {
-        url: "/tf-icon-v5-512.png",
+        url: "/tf-tools-icon-v6-512.png",
         sizes: "512x512",
         type: "image/png",
       },
     ],
-    shortcut: ["/tf-icon-v5.png"],
+    shortcut: ["/tf-tools-icon-v6-32.png"],
     apple: [
       {
-        url: "/tf-icon-v5-180.png",
+        url: "/tf-tools-icon-v6-180.png",
         sizes: "180x180",
         type: "image/png",
       },

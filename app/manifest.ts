@@ -12,25 +12,25 @@ export default function manifest(): MetadataRoute.Manifest {
     theme_color: "#003d79",
     icons: [
       {
-        src: "/tf-icon-v5.png",
+        src: "/tf-tools-icon-v6-32.png",
         sizes: "32x32",
         type: "image/png",
         purpose: "any",
       },
       {
-        src: "/tf-icon-v5-192.png",
+        src: "/tf-tools-icon-v6-192.png",
         sizes: "192x192",
         type: "image/png",
         purpose: "any",
       },
       {
-        src: "/tf-icon-v5-512.png",
+        src: "/tf-tools-icon-v6-512.png",
         sizes: "512x512",
         type: "image/png",
         purpose: "any",
       },
       {
-        src: "/tf-icon-v5-180.png",
+        src: "/tf-tools-icon-v6-180.png",
         sizes: "180x180",
         type: "image/png",
         purpose: "any",

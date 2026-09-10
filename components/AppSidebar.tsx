@@ -93,47 +93,90 @@ function NavIcon({
   );
 }
 
-function NavLinks({
+function SidebarNavTooltip({ label }: { label: string }) {
+  return (
+    <span
+      role="tooltip"
+      className="pointer-events-none absolute top-1/2 left-[calc(100%+0.625rem)] z-[70] -translate-y-1/2 rounded-lg border border-[#e4e9ef] bg-white px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap text-[#003d79] shadow-[0_8px_20px_rgba(0,61,121,0.14)]"
+    >
+      {label}
+    </span>
+  );
+}
+
+function SidebarNavItem({
+  item,
   expanded,
+  showTooltip,
   onNavigate,
 }: {
+  item: NavItem;
   expanded: boolean;
+  /** Custom tooltip for collapsed desktop icon rail only. */
+  showTooltip: boolean;
   onNavigate?: () => void;
 }) {
   const pathname = usePathname() || "/";
+  const active = item.match(pathname);
+  const [tipOpen, setTipOpen] = useState(false);
+  const tooltipVisible = showTooltip && tipOpen;
 
   return (
+    <li className="relative">
+      <Link
+        href={item.href}
+        onClick={onNavigate}
+        aria-label={item.label}
+        aria-current={active ? "page" : undefined}
+        onMouseEnter={() => {
+          if (showTooltip) setTipOpen(true);
+        }}
+        onMouseLeave={() => setTipOpen(false)}
+        onFocus={() => {
+          if (showTooltip) setTipOpen(true);
+        }}
+        onBlur={() => setTipOpen(false)}
+        className={`group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#007dff] ${
+          active
+            ? "bg-[#007dff] text-white shadow-[0_8px_20px_rgba(0,125,255,0.28)]"
+            : "text-[#003d79] hover:bg-[#eef7ff]"
+        } ${expanded ? "" : "justify-center px-2"}`}
+      >
+        <NavIcon
+          name={item.icon}
+          className={`h-5 w-5 shrink-0 ${
+            active ? "text-white" : "text-[#007dff]"
+          }`}
+        />
+        {expanded ? (
+          <span className="min-w-0 truncate leading-snug">{item.label}</span>
+        ) : null}
+      </Link>
+      {tooltipVisible ? <SidebarNavTooltip label={item.label} /> : null}
+    </li>
+  );
+}
+
+function NavLinks({
+  expanded,
+  showTooltip = false,
+  onNavigate,
+}: {
+  expanded: boolean;
+  showTooltip?: boolean;
+  onNavigate?: () => void;
+}) {
+  return (
     <ul className="flex flex-col gap-1">
-      {NAV_ITEMS.map((item) => {
-        const active = item.match(pathname);
-        return (
-          <li key={item.href}>
-            <Link
-              href={item.href}
-              onClick={onNavigate}
-              aria-current={active ? "page" : undefined}
-              title={item.label}
-              className={`group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition ${
-                active
-                  ? "bg-[#007dff] text-white shadow-[0_8px_20px_rgba(0,125,255,0.28)]"
-                  : "text-[#003d79] hover:bg-[#eef7ff]"
-              } ${expanded ? "" : "justify-center px-2"}`}
-            >
-              <NavIcon
-                name={item.icon}
-                className={`h-5 w-5 shrink-0 ${
-                  active ? "text-white" : "text-[#007dff]"
-                }`}
-              />
-              {expanded ? (
-                <span className="min-w-0 truncate leading-snug">{item.label}</span>
-              ) : (
-                <span className="sr-only">{item.label}</span>
-              )}
-            </Link>
-          </li>
-        );
-      })}
+      {NAV_ITEMS.map((item) => (
+        <SidebarNavItem
+          key={item.href}
+          item={item}
+          expanded={expanded}
+          showTooltip={showTooltip}
+          onNavigate={onNavigate}
+        />
+      ))}
     </ul>
   );
 }
@@ -256,15 +299,19 @@ export function AppSidebarProvider({ children }: { children: ReactNode }) {
             </button>
           </div>
           <nav className="flex-1 px-3 py-4" aria-label="Primary">
-            <NavLinks expanded onNavigate={() => setMobileOpen(false)} />
+            <NavLinks
+              expanded
+              showTooltip={false}
+              onNavigate={() => setMobileOpen(false)}
+            />
           </nav>
         </aside>
       </div>
 
-      {/* Desktop left rail */}
+      {/* Desktop left rail — overflow visible when collapsed so tooltips are not clipped */}
       <aside
         className={`fixed inset-y-0 left-0 z-40 hidden flex-col border-r border-[#e4e9ef] bg-white/95 shadow-[4px_0_24px_rgba(0,61,121,0.06)] backdrop-blur transition-[width] duration-200 ease-out md:flex ${
-          expanded ? "w-60" : "w-16"
+          expanded ? "w-60 overflow-hidden" : "w-16 overflow-visible"
         }`}
         aria-label="Primary"
       >
@@ -287,8 +334,12 @@ export function AppSidebarProvider({ children }: { children: ReactNode }) {
           )}
         </div>
 
-        <nav className={`flex-1 overflow-y-auto py-4 ${expanded ? "px-3" : "px-2"}`}>
-          <NavLinks expanded={expanded} />
+        <nav
+          className={`flex-1 py-4 ${
+            expanded ? "overflow-y-auto px-3" : "overflow-visible px-2"
+          }`}
+        >
+          <NavLinks expanded={expanded} showTooltip={!expanded} />
         </nav>
 
         <div className={`border-t border-[#e4e9ef] py-3 ${expanded ? "px-3" : "px-2"}`}>

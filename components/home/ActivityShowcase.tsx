@@ -164,7 +164,7 @@ export function ActivityShowcase({ initial }: Props) {
       void refresh();
     }
 
-    // Keep spotlight / glance fresh as new Merchant reports arrive
+    // Keep Best Branch / glance fresh as new reports arrive
     const poll = window.setInterval(() => {
       void refresh();
     }, HOME_POLL_MS);
@@ -181,9 +181,6 @@ export function ActivityShowcase({ initial }: Props) {
     };
   }, [wibDay]);
 
-  const spotlight = data.spotlight?.length
-    ? data.spotlight
-    : [];
   const glanceItems = [
     { label: "Reports Today", value: data.glance.reportsToday },
     { label: "Active Branches", value: data.glance.activeBranches },
@@ -257,7 +254,7 @@ export function ActivityShowcase({ initial }: Props) {
 
         <div className="home-reveal relative">
           <LiveBranchSpotlight
-            branches={spotlight}
+            bestBranch={data.bestBranch ?? null}
             usingDummy={data.usingDummy}
           />
         </div>

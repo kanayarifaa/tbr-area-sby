@@ -1,3 +1,7 @@
+import {
+  computeBestBranch,
+  type BestBranchWinner,
+} from "@/lib/best-branch";
 import { BRANCH_CODES } from "@/lib/daily-report";
 import type { DailyReportRecord } from "@/lib/daily-report-api";
 import { BRANCH_INFO } from "@/lib/daily-report-branches";
@@ -43,7 +47,7 @@ export type HomepageGlance = {
   photosSubmitted: number;
 };
 
-/** One eligible branch for the Live Branch Spotlight rotation. */
+/** @deprecated Spotlight rotation replaced by Best Branch. Kept for soft compatibility. */
 export type HomeSpotlightBranch = {
   kodeCabang: string;
   branchName: string;
@@ -53,6 +57,14 @@ export type HomeSpotlightBranch = {
   statusLabel: string;
   /** Same-branch Merchant photos for today only (never another branch). */
   photos: HomeMomentPhoto[];
+};
+
+/** Today's #1 branch by total acquisition (WIB). Null when no perolehan yet. */
+export type HomeBestBranch = BestBranchWinner & {
+  /** Same-branch Merchant photos for today (visual only; never another branch). */
+  photos: HomeMomentPhoto[];
+  /** e.g. "Updated 09.42 WIB" */
+  updatedLabel: string | null;
 };
 
 export type HomepagePayload = {
@@ -66,8 +78,10 @@ export type HomepagePayload = {
   recent: HomeRecentItem[];
   /** @deprecated Prefer `spotlight` — kept for soft compatibility. */
   heroPhotos: HomeMomentPhoto[];
-  /** Fair-rotation Live Branch Spotlight entries (all master branches). */
+  /** @deprecated Prefer `bestBranch`. */
   spotlight: HomeSpotlightBranch[];
+  /** Real-time Best Branch from today's acquisition totals (WIB). */
+  bestBranch: HomeBestBranch | null;
 };
 
 const SIZE_CYCLE: HomeMomentSize[] = [
@@ -213,8 +227,31 @@ function lookbackStart(today: string) {
   return shiftWIBDate(today, -LOOKBACK_DAYS);
 }
 
+function attachBestBranchPhotos(
+  winner: BestBranchWinner | null,
+  merchantToday: DailyReportRecord[],
+): HomeBestBranch | null {
+  if (!winner) return null;
+  const photos: HomeMomentPhoto[] = [];
+  for (const record of merchantToday) {
+    if (record.kode_cabang !== winner.kodeCabang) continue;
+    if (record.jenis_produk !== "Merchant") continue;
+    for (const photo of extractPhotosFromRecord(record, 3)) {
+      photos.push(photo);
+      if (photos.length >= 3) break;
+    }
+    if (photos.length >= 3) break;
+  }
+  const time = formatWIBTimeLabel(winner.lastContributionAt);
+  return {
+    ...winner,
+    photos,
+    updatedLabel: time ? `Updated ${time}` : null,
+  };
+}
+
 function dummyPayload(today: string): HomepagePayload {
-  // Safe empty payload when Supabase is not configured — never invent live activity.
+  // Safe empty payload when Supabase is not configured — never invent a winner.
   return {
     configured: false,
     usingDummy: true,
@@ -238,6 +275,7 @@ function dummyPayload(today: string): HomepagePayload {
       statusLabel: "Menunggu laporan hari ini",
       photos: [],
     })),
+    bestBranch: null,
   };
 }
 
@@ -298,10 +336,15 @@ export async function getHomepageData(
           });
 
     const spotlight = buildSpotlight(today, todayMerchantWithUrls);
+    const bestBranch = attachBestBranchPhotos(
+      computeBestBranch(todayAll),
+      todayMerchantWithUrls,
+    );
 
-    let heroPhotos = spotlight
-      .find((b) => b.photos.length > 0)
-      ?.photos.slice(0, 3) ?? moments.slice(0, 3);
+    let heroPhotos =
+      bestBranch?.photos.slice(0, 3) ??
+      spotlight.find((b) => b.photos.length > 0)?.photos.slice(0, 3) ??
+      moments.slice(0, 3);
 
     if (heroPhotos.length === 0 && momentsDate !== today) {
       heroPhotos = moments.slice(0, 3);
@@ -347,6 +390,7 @@ export async function getHomepageData(
       recent,
       heroPhotos,
       spotlight,
+      bestBranch,
     };
   } catch {
     // Fail soft: empty real payload rather than inventing production stats
@@ -366,6 +410,7 @@ export async function getHomepageData(
       recent: [],
       heroPhotos: [],
       spotlight: buildSpotlight(today, []),
+      bestBranch: null,
     };
   }
 }

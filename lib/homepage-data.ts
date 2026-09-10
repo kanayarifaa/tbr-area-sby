@@ -189,8 +189,13 @@ function buildMomentsFromRecords(
   const moments: HomeMomentPhoto[] = [];
   let sizeIndex = 0;
 
-  for (const record of records) {
-    if (record.jenis_produk !== "Merchant") continue;
+  // Prefer newest submissions first so the marquee shows recent dokumentasi.
+  const ordered = [...records].sort((a, b) =>
+    b.created_at.localeCompare(a.created_at),
+  );
+
+  for (const record of ordered) {
+    // All Branch Reporting products — not Merchant-only.
     const name = branchName(record.kode_cabang);
     const activity = record.jenis_produk;
     const dateLabel = formatDateShortId(record.tanggal_kunjungan);
@@ -291,10 +296,10 @@ export async function getHomepageData(
   try {
     const dari = lookbackStart(today);
 
-    const [todayAll, lookbackMerchantMeta, recentAll] = await Promise.all([
+    const [todayAll, lookbackReportsMeta, recentAll] = await Promise.all([
       fetchDailyReports({ tanggal: today, limit: 400, withSignedUrls: false }),
+      // All products — Activity Moments date picker / fallback (not Merchant-only).
       fetchDailyReports({
-        jenisProduk: "Merchant",
         tanggalDari: dari,
         tanggalSampai: today,
         limit: 400,
@@ -305,7 +310,7 @@ export async function getHomepageData(
 
     const availableDates = [
       ...new Set(
-        lookbackMerchantMeta
+        lookbackReportsMeta
           .filter(recordHasImage)
           .map((r) => r.tanggal_kunjungan),
       ),
@@ -316,18 +321,18 @@ export async function getHomepageData(
         ? requestedDate
         : pickSelectedDate(today, availableDates);
 
-    const merchantForDate = await fetchDailyReports({
-      jenisProduk: "Merchant",
+    const reportsForDate = await fetchDailyReports({
       tanggal: momentsDate,
-      limit: 120,
+      limit: 200,
       withSignedUrls: true,
     });
 
-    const moments = buildMomentsFromRecords(merchantForDate);
+    const moments = buildMomentsFromRecords(reportsForDate);
 
+    // Merchant-only fetch kept for Best Branch visual photos (not Activity Moments).
     const todayMerchantWithUrls =
       momentsDate === today
-        ? merchantForDate
+        ? reportsForDate.filter((r) => r.jenis_produk === "Merchant")
         : await fetchDailyReports({
             jenisProduk: "Merchant",
             tanggal: today,
@@ -354,9 +359,8 @@ export async function getHomepageData(
         availableDates.find((d) => d !== momentsDate) || availableDates[0]!;
       if (fallbackDate !== momentsDate) {
         const fallback = await fetchDailyReports({
-          jenisProduk: "Merchant",
           tanggal: fallbackDate,
-          limit: 40,
+          limit: 80,
           withSignedUrls: true,
         });
         heroPhotos = buildMomentsFromRecords(fallback).slice(0, 3);

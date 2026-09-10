@@ -87,6 +87,11 @@ function MomentCard({
         <p className="truncate text-sm font-semibold text-white">
           {photo.branchName}
         </p>
+        {photo.activity ? (
+          <p className="mt-1 inline-flex max-w-full truncate rounded bg-white/15 px-1.5 py-0.5 text-[9px] font-semibold tracking-wide text-white/85 uppercase">
+            {photo.activity}
+          </p>
+        ) : null}
         <p className="mt-0.5 text-[11px] text-white/80">{photo.dateLabel}</p>
       </div>
     </div>
@@ -236,13 +241,13 @@ export function ActivityShowcase({ initial }: Props) {
             Branch Activity Hub
           </h1>
           <p className="mt-3 max-w-md text-base leading-relaxed text-[#5f6f7f]">
-            Pantau aktivitas reporting cabang dalam satu tampilan.
+            Pantau aktivitas reporting cabang disini.
           </p>
           <Link
             href="/activity/tools"
             className="group mt-6 inline-flex items-center gap-2 rounded-full bg-[#007dff] px-7 py-3.5 text-sm font-semibold text-white shadow-[0_10px_28px_rgba(0,125,255,0.28)] transition duration-200 hover:-translate-y-0.5 hover:bg-[#006ae0]"
           >
-            Open Activity Tools
+            Open Daily Reporting
             <span
               aria-hidden
               className="transition duration-200 group-hover:translate-x-0.5"
@@ -305,7 +310,7 @@ export function ActivityShowcase({ initial }: Props) {
             Activity Moments
           </h2>
           <span className="rounded-full bg-[#eef7ff] px-2.5 py-1 text-[10px] font-semibold tracking-wide text-[#007dff] uppercase">
-            Merchant Activity
+            All Product Activity
           </span>
         </div>
         {data.moments.length > 0 ? (
@@ -314,13 +319,13 @@ export function ActivityShowcase({ initial }: Props) {
           </p>
         ) : null}
         <p className="mt-1 max-w-xl text-sm text-[#5f6f7f]">
-          Dokumentasi terbaru dari aktivitas Merchant cabang.
+          Dokumentasi terbaru dari seluruh aktivitas cabang.
         </p>
 
         {data.moments.length === 0 ? (
           <div className="mt-6 rounded-[24px] border border-dashed border-[#b8c9dc] bg-white/50 px-6 py-10 text-center">
             <p className="text-sm text-[#7a8a99]">
-              Belum ada dokumentasi aktivitas Merchant.
+              Belum ada dokumentasi aktivitas cabang.
             </p>
           </div>
         ) : (

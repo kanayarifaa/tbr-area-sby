@@ -22,7 +22,7 @@ import {
   seedLocalMerchantReports,
 } from "@/lib/daily-report-local-store";
 import { getWIBDate } from "@/lib/wib";
-import { TabunganCifReferencePanel } from "@/components/TabunganCifReferencePanel";
+import { TabunganTargetReferencePanel } from "@/components/TabunganTargetReferencePanel";
 
 function isImageName(name: string) {
   return /\.(jpe?g|png|gif|webp|heic|heif)$/i.test(name);
@@ -404,9 +404,9 @@ export function DailyReportAdminPanel() {
           error?: string;
           code?: string;
         };
-        if (data.code === "CIF_REFERENCE_MISSING") {
+        if (data.code === "TARGET_REFERENCE_MISSING" || data.code === "CIF_REFERENCE_MISSING") {
           throw new Error(
-            "Reference file Open New CIF 3P+1i belum tersedia. Upload Reference File di bagian Tabungan Reference.",
+            "Target Reference Tabungan untuk periode ini belum tersedia. Upload Target di bagian Tabungan Target Reference.",
           );
         }
         throw new Error(data.error || "Gagal export Activity Tabungan.");
@@ -689,7 +689,7 @@ export function DailyReportAdminPanel() {
         )}
       </section>
 
-      <TabunganCifReferencePanel password={password} />
+      <TabunganTargetReferencePanel password={password} />
 
       {!filterApplied ? (
         <p className="rounded-[24px] bg-white px-6 py-8 text-center text-sm text-[#7a8a99] shadow-[0_10px_40px_rgba(0,61,121,0.08)]">

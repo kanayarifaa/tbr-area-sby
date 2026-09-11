@@ -29,15 +29,17 @@ Kalau sukses, akan ada:
 
 Cek: **Table Editor** → harus ada tabel `daily_reports`. **Storage** → harus ada bucket `daily-report-bukti`.
 
-### Langkah 2b — Tabel referensi Tabungan (Open New CIF 3P+1i)
+### Langkah 2b — Tabel referensi Target Tabungan (bulanan)
 
-Untuk export **Activity Tabungan**, jalankan juga file:
+Untuk export **Activity Tabungan**, jalankan:
 
-`supabase/tabungan-cif-references.sql`
+`supabase/tabungan-target-references.sql`
 
-Ini membuat tabel **`tabungan_cif_references`** (dataset aktif + riwayat upload Admin).
+Ini membuat tabel **`tabungan_target_references`** (Target DTD / Week / MTD per periode `YYYY-MM`).
 
-Cek: **Table Editor** → harus ada `tabungan_cif_references`.
+Cek: **Table Editor** → harus ada `tabungan_target_references`.
+
+> Catatan: skrip lama `tabungan-cif-references.sql` (Open New CIF) tidak lagi dipakai untuk export Activity Tabungan yang baru.
 
 ---
 
@@ -85,8 +87,8 @@ Vercel → project → **Settings** → **Environment Variables** → tambah **s
 | Role | Halaman | Bisa apa |
 |------|---------|----------|
 | **PIC cabang** | `/daily-report` | Isi form + upload bukti (data masuk Supabase) |
-| **Admin** | Menu ⋯ → Admin (username + password) | Data Daily Report, upload referensi Open New CIF 3P+1i, + QRIS tool |
-| **PIC** | — | Tidak bisa lihat Excel / semua bukti orang lain / upload referensi CIF |
+| **Admin** | Menu ⋯ → Admin (username + password) | Data Daily Report, upload Target Tabungan bulanan, + QRIS tool |
+| **PIC** | — | Tidak bisa lihat Excel / semua bukti orang lain / upload Target |
 
 ---
 

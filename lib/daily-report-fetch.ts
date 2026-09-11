@@ -12,6 +12,10 @@ type FetchOpts = {
   tanggal?: string;
   tanggalDari?: string;
   tanggalSampai?: string;
+  /** Optional created_at lower bound (ISO). Used for cutoff-aware Activity export. */
+  createdAtDari?: string;
+  /** Optional created_at upper bound (ISO). */
+  createdAtSampai?: string;
   kodeCabang?: string;
   /** Max rows for a single-page fetch (capped). Ignored when fetchAll is true. */
   limit?: number;
@@ -43,6 +47,8 @@ function applyFilters(
     }
   }
   if (opts.kodeCabang) query = query.eq("kode_cabang", opts.kodeCabang);
+  if (opts.createdAtDari) query = query.gte("created_at", opts.createdAtDari);
+  if (opts.createdAtSampai) query = query.lte("created_at", opts.createdAtSampai);
   return query;
 }
 

@@ -34,6 +34,7 @@ export function QrisGeneratorStudio() {
 
   const [hasImage, setHasImage] = useState(false);
   const [fileName, setFileName] = useState<string | null>(null);
+  const [imageRevision, setImageRevision] = useState(0);
   const [draggingFile, setDraggingFile] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -73,7 +74,7 @@ export function QrisGeneratorStudio() {
 
   useEffect(() => {
     paint();
-  }, [paint, templateReady, hasImage]);
+  }, [paint, templateReady, hasImage, imageRevision]);
 
   useEffect(() => {
     const stage = stageRef.current;
@@ -106,11 +107,13 @@ export function QrisGeneratorStudio() {
       merchantNameRef.current = readMerchantNameFromBitmap(img);
       setFileName(file.name);
       setHasImage(true);
+      setImageRevision((n) => n + 1);
       if (fileRef.current) fileRef.current.value = "";
+      paint();
     } catch {
       setError("Gagal membaca gambar QRIS.");
     }
-  }, []);
+  }, [paint]);
 
   const onDownload = async () => {
     const template = templateRef.current;

@@ -17,6 +17,11 @@ import {
   readMerchantNameFromBitmap,
   triggerBlobDownload,
 } from "@/lib/qris-generator";
+import {
+  bindWindowFileDropGuard,
+  getDroppedFile,
+  preventBrowserFileOpen,
+} from "@/lib/file-drop";
 
 export function QrisGeneratorStudio() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -25,6 +30,7 @@ export function QrisGeneratorStudio() {
   const templateRef = useRef<HTMLImageElement | ImageBitmap | null>(null);
   const userRef = useRef<ImageBitmap | null>(null);
   const merchantNameRef = useRef<string | null>(null);
+  const dragDepthRef = useRef(0);
 
   const [hasImage, setHasImage] = useState(false);
   const [fileName, setFileName] = useState<string | null>(null);
@@ -84,6 +90,8 @@ export function QrisGeneratorStudio() {
     };
   }, []);
 
+  useEffect(() => bindWindowFileDropGuard(), []);
+
   const applyFile = useCallback(async (file: File | undefined) => {
     if (!file) return;
     if (!isAllowedQrisFile(file)) {
@@ -136,25 +144,35 @@ export function QrisGeneratorStudio() {
           onChange={(e) => void applyFile(e.target.files?.[0])}
         />
 
-        <label
-          htmlFor="qris-generator-file"
+        <div
+          role="button"
+          tabIndex={0}
+          onClick={() => fileRef.current?.click()}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              fileRef.current?.click();
+            }
+          }}
           onDragEnter={(e) => {
-            e.preventDefault();
+            preventBrowserFileOpen(e);
+            dragDepthRef.current += 1;
             setDraggingFile(true);
           }}
           onDragOver={(e) => {
-            e.preventDefault();
-            setDraggingFile(true);
+            preventBrowserFileOpen(e);
+            e.dataTransfer.dropEffect = "copy";
           }}
           onDragLeave={(e) => {
-            e.preventDefault();
-            if (e.currentTarget.contains(e.relatedTarget as Node)) return;
-            setDraggingFile(false);
+            preventBrowserFileOpen(e);
+            dragDepthRef.current = Math.max(0, dragDepthRef.current - 1);
+            if (dragDepthRef.current === 0) setDraggingFile(false);
           }}
           onDrop={(e) => {
-            e.preventDefault();
+            preventBrowserFileOpen(e);
+            dragDepthRef.current = 0;
             setDraggingFile(false);
-            void applyFile(e.dataTransfer.files?.[0]);
+            void applyFile(getDroppedFile(e));
           }}
           className={`mt-5 flex min-h-[200px] cursor-pointer flex-col items-center justify-center gap-2 rounded-[20px] border-2 border-dashed px-5 py-10 text-center transition sm:min-h-[220px] ${
             draggingFile
@@ -162,7 +180,7 @@ export function QrisGeneratorStudio() {
               : "border-[#d5deea] bg-[#e8eef5] hover:border-[#007dff]/50 hover:bg-[#e0edf8]"
           }`}
         >
-          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-white text-[#007dff] shadow-[0_6px_16px_rgba(0,61,121,0.08)]">
+          <span className="pointer-events-none flex h-12 w-12 items-center justify-center rounded-full bg-white text-[#007dff] shadow-[0_6px_16px_rgba(0,61,121,0.08)]">
             <svg
               viewBox="0 0 24 24"
               className="h-6 w-6"
@@ -177,16 +195,16 @@ export function QrisGeneratorStudio() {
               <path d="M14 14h2v2h-2zM18 14h2v2h-2zM14 18h2v2h-2zM18.5 18.5h1.5V20h-3v-1.5H18.5z" />
             </svg>
           </span>
-          <span className="text-base font-semibold text-[#1c2b3a]">
+          <span className="pointer-events-none text-base font-semibold text-[#1c2b3a]">
             Upload QRIS
           </span>
-          <span className="max-w-[18rem] text-sm leading-relaxed text-[#5f6f7f]">
+          <span className="pointer-events-none max-w-[18rem] text-sm leading-relaxed text-[#5f6f7f]">
             Drag &amp; drop gambar di sini atau pilih dari perangkat
           </span>
-          <span className="mt-1 text-[11px] font-medium tracking-wide text-[#7a8a99]">
+          <span className="pointer-events-none mt-1 text-[11px] font-medium tracking-wide text-[#7a8a99]">
             JPG, JPEG, atau PNG
           </span>
-        </label>
+        </div>
 
         {hasImage ? (
           <div className="mt-4 flex flex-wrap items-center gap-2">

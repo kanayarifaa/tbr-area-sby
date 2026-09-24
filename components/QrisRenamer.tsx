@@ -9,6 +9,11 @@ import {
   type ParsedQris,
 } from "@/lib/qris";
 import { POSTER_HEIGHT, POSTER_WIDTH, renderQrisPoster } from "@/lib/qris-poster";
+import {
+  bindWindowFileDropGuard,
+  getDroppedFile,
+  preventBrowserFileOpen,
+} from "@/lib/file-drop";
 
 type Step = "upload" | "edit" | "done";
 
@@ -79,6 +84,7 @@ export function QrisRenamer() {
   const [newPayload, setNewPayload] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const [draggingFile, setDraggingFile] = useState(false);
+  const dragDepthRef = useRef(0);
 
   useEffect(() => {
     return () => {
@@ -86,6 +92,8 @@ export function QrisRenamer() {
       if (sourceImageUrl?.startsWith("blob:")) URL.revokeObjectURL(sourceImageUrl);
     };
   }, [previewUrl, sourceImageUrl]);
+
+  useEffect(() => bindWindowFileDropGuard(), []);
 
   function applyParsed(info: ParsedQris, imageUrl: string) {
     setSourceImageUrl((prev) => {
@@ -194,29 +202,43 @@ export function QrisRenamer() {
 
           {step === "upload" && (
             <div className="space-y-5">
-              <label
-                htmlFor="qris-file"
+              <input
+                id="qris-file"
+                ref={inputRef}
+                type="file"
+                accept="image/*"
+                className="sr-only"
+                onChange={(e) => void onFile(e.target.files?.[0])}
+              />
+              <div
+                role="button"
+                tabIndex={0}
+                onClick={() => inputRef.current?.click()}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    inputRef.current?.click();
+                  }
+                }}
                 onDragEnter={(e) => {
-                  e.preventDefault();
+                  preventBrowserFileOpen(e);
+                  dragDepthRef.current += 1;
                   setDraggingFile(true);
                 }}
                 onDragOver={(e) => {
-                  e.preventDefault();
+                  preventBrowserFileOpen(e);
                   e.dataTransfer.dropEffect = "copy";
-                  setDraggingFile(true);
                 }}
                 onDragLeave={(e) => {
-                  e.preventDefault();
-                  if (e.currentTarget.contains(e.relatedTarget as Node)) return;
-                  setDraggingFile(false);
+                  preventBrowserFileOpen(e);
+                  dragDepthRef.current = Math.max(0, dragDepthRef.current - 1);
+                  if (dragDepthRef.current === 0) setDraggingFile(false);
                 }}
                 onDrop={(e) => {
-                  e.preventDefault();
+                  preventBrowserFileOpen(e);
+                  dragDepthRef.current = 0;
                   setDraggingFile(false);
-                  const dropped = Array.from(e.dataTransfer.files).find((file) =>
-                    file.type.startsWith("image/"),
-                  );
-                  void onFile(dropped ?? e.dataTransfer.files[0]);
+                  void onFile(getDroppedFile(e));
                 }}
                 className={`flex cursor-pointer flex-col items-center justify-center gap-3 rounded-[20px] border-2 border-dashed px-6 py-12 text-center transition ${
                   draggingFile
@@ -224,29 +246,21 @@ export function QrisRenamer() {
                     : "border-transparent bg-[#e8eef5] hover:bg-[#dde7f2]"
                 }`}
               >
-                <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[#d7ebfb] text-sm font-bold tracking-wide text-[#007dff]">
+                <span className="pointer-events-none flex h-14 w-14 items-center justify-center rounded-full bg-[#d7ebfb] text-sm font-bold tracking-wide text-[#007dff]">
                   QRIS
                 </span>
-                <span className="text-lg font-semibold text-[#1c2b3a]">
+                <span className="pointer-events-none text-lg font-semibold text-[#1c2b3a]">
                   Drag &amp; drop gambar QRIS di sini
                 </span>
-                <span className="max-w-sm text-sm text-[#7a8a99]">
+                <span className="pointer-events-none max-w-sm text-sm text-[#7a8a99]">
                   PNG, JPG, atau WebP. Pastikan QR terlihat jelas.
                   <br />
                   Atau klik untuk memilih file.
                 </span>
-                <span className="mt-2 rounded-full bg-[#007dff] px-8 py-3 text-sm font-semibold text-white shadow-[0_8px_20px_rgba(0,125,255,0.28)]">
+                <span className="pointer-events-none mt-2 rounded-full bg-[#007dff] px-8 py-3 text-sm font-semibold text-white shadow-[0_8px_20px_rgba(0,125,255,0.28)]">
                   Choose File
                 </span>
-                <input
-                  id="qris-file"
-                  ref={inputRef}
-                  type="file"
-                  accept="image/*"
-                  className="sr-only"
-                  onChange={(e) => void onFile(e.target.files?.[0])}
-                />
-              </label>
+              </div>
 
               <div className="flex items-center gap-3 text-xs font-semibold tracking-wide text-[#7a8a99] uppercase">
                 <span className="h-px flex-1 bg-[#d5deea]" />

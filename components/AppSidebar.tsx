@@ -33,9 +33,11 @@ const NAV_ITEMS: NavItem[] = [
     icon: "activity",
   },
   {
-    href: "/qris-generator",
-    label: "QRIS Generator",
+    href: "/frame-qris-lvm",
+    label: "Frame Qris LVM",
     match: (pathname) =>
+      pathname === "/frame-qris-lvm" ||
+      pathname.startsWith("/frame-qris-lvm/") ||
       pathname === "/qris-generator" ||
       pathname.startsWith("/qris-generator/"),
     icon: "qris",

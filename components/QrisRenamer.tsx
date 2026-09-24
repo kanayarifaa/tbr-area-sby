@@ -78,6 +78,7 @@ export function QrisRenamer() {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [newPayload, setNewPayload] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const [draggingFile, setDraggingFile] = useState(false);
 
   useEffect(() => {
     return () => {
@@ -195,16 +196,44 @@ export function QrisRenamer() {
             <div className="space-y-5">
               <label
                 htmlFor="qris-file"
-                className="flex cursor-pointer flex-col items-center justify-center gap-3 rounded-[20px] bg-[#e8eef5] px-6 py-12 text-center transition hover:bg-[#dde7f2]"
+                onDragEnter={(e) => {
+                  e.preventDefault();
+                  setDraggingFile(true);
+                }}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  e.dataTransfer.dropEffect = "copy";
+                  setDraggingFile(true);
+                }}
+                onDragLeave={(e) => {
+                  e.preventDefault();
+                  if (e.currentTarget.contains(e.relatedTarget as Node)) return;
+                  setDraggingFile(false);
+                }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  setDraggingFile(false);
+                  const dropped = Array.from(e.dataTransfer.files).find((file) =>
+                    file.type.startsWith("image/"),
+                  );
+                  void onFile(dropped ?? e.dataTransfer.files[0]);
+                }}
+                className={`flex cursor-pointer flex-col items-center justify-center gap-3 rounded-[20px] border-2 border-dashed px-6 py-12 text-center transition ${
+                  draggingFile
+                    ? "border-[#007dff] bg-[#e8f3ff]"
+                    : "border-transparent bg-[#e8eef5] hover:bg-[#dde7f2]"
+                }`}
               >
                 <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[#d7ebfb] text-sm font-bold tracking-wide text-[#007dff]">
                   QRIS
                 </span>
                 <span className="text-lg font-semibold text-[#1c2b3a]">
-                  Drop QRIS photo here
+                  Drag &amp; drop gambar QRIS di sini
                 </span>
                 <span className="max-w-sm text-sm text-[#7a8a99]">
                   PNG, JPG, atau WebP. Pastikan QR terlihat jelas.
+                  <br />
+                  Atau klik untuk memilih file.
                 </span>
                 <span className="mt-2 rounded-full bg-[#007dff] px-8 py-3 text-sm font-semibold text-white shadow-[0_8px_20px_rgba(0,125,255,0.28)]">
                   Choose File
@@ -336,7 +365,7 @@ export function QrisRenamer() {
         <section className="rounded-[24px] bg-white p-6 shadow-[0_10px_40px_rgba(0,61,121,0.08)] sm:p-8">
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-lg font-bold text-[#1c2b3a]">
-              Latest QRIS Merchant Preview
+              QRIS Merchant Preview
             </h2>
             <button
               type="button"
@@ -345,9 +374,6 @@ export function QrisRenamer() {
               Livin&apos; Merchant by Mandiri
             </button>
           </div>
-          <p className="mt-1 text-sm text-[#7a8a99]">
-            Scan tetap masuk ke NMID yang sama.
-          </p>
 
           <div className="mt-5 overflow-hidden rounded-[20px] bg-[#e8eef5]">
             {previewUrl ? (

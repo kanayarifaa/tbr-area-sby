@@ -120,7 +120,7 @@ export default function Home() {
           </Link>
 
           <Link
-            href="/qris-generator"
+            href="/frame-qris-lvm"
             className="group relative block overflow-hidden rounded-[28px] bg-white p-6 text-[#003d79] shadow-[0_16px_44px_rgba(0,61,121,0.10)] ring-1 ring-[#d9e2f3] transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_22px_52px_rgba(0,61,121,0.16)] sm:p-8"
           >
             <div
@@ -136,10 +136,10 @@ export default function Home() {
                 Module
               </p>
               <h2 className="mt-3 font-display text-2xl font-semibold tracking-tight sm:text-3xl">
-                QRIS Generator
+                Frame Qris LVM
               </h2>
               <p className="mt-3 max-w-md text-sm leading-relaxed text-[#5f6f7f]">
-                Buat materi QRIS dengan template siap pakai.
+                Masukkan QRIS ke dalam frame Livin.
               </p>
               <span className="mt-7 inline-flex items-center gap-2 rounded-full bg-[#003d79] px-6 py-3 text-sm font-semibold text-white transition group-hover:bg-[#002f5c]">
                 Explore

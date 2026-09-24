@@ -15,7 +15,7 @@ type NavItem = {
   href: string;
   label: string;
   match: (pathname: string) => boolean;
-  icon: "home" | "activity" | "admin";
+  icon: "home" | "activity" | "qris" | "admin";
 };
 
 const NAV_ITEMS: NavItem[] = [
@@ -31,6 +31,14 @@ const NAV_ITEMS: NavItem[] = [
     match: (pathname) =>
       pathname === "/activity" || pathname.startsWith("/activity/"),
     icon: "activity",
+  },
+  {
+    href: "/qris-generator",
+    label: "QRIS Generator",
+    match: (pathname) =>
+      pathname === "/qris-generator" ||
+      pathname.startsWith("/qris-generator/"),
+    icon: "qris",
   },
   {
     href: "/admin",
@@ -81,6 +89,20 @@ function NavIcon({
         <path d="M8 15v-4" />
         <path d="M12 15V8" />
         <path d="M16 15v-6" />
+      </svg>
+    );
+  }
+
+  if (name === "qris") {
+    return (
+      <svg {...common}>
+        <rect x="3.5" y="3.5" width="7" height="7" rx="1.1" />
+        <rect x="13.5" y="3.5" width="7" height="7" rx="1.1" />
+        <rect x="3.5" y="13.5" width="7" height="7" rx="1.1" />
+        <rect x="13.5" y="13.5" width="3" height="3" rx="0.4" />
+        <rect x="18" y="13.5" width="2.5" height="2.5" rx="0.4" />
+        <rect x="13.5" y="18" width="2.5" height="2.5" rx="0.4" />
+        <rect x="16.8" y="16.8" width="3.7" height="3.7" rx="0.4" />
       </svg>
     );
   }

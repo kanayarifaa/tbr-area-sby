@@ -84,7 +84,7 @@ export default function Home() {
           Pilih tools yang ingin digunakan.
         </p>
 
-        <div className="mt-6 max-w-xl">
+        <div className="mt-6 grid max-w-4xl gap-4 sm:grid-cols-2">
           <Link
             href="/activity"
             className="group relative block overflow-hidden rounded-[28px] bg-[#003d79] p-6 text-white shadow-[0_16px_44px_rgba(0,61,121,0.28)] transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_22px_52px_rgba(0,61,121,0.34)] sm:p-8"
@@ -108,6 +108,40 @@ export default function Home() {
                 Reporting dan monitoring aktivitas harian cabang.
               </p>
               <span className="mt-7 inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-semibold text-[#003d79] transition group-hover:bg-[#eef7ff]">
+                Explore
+                <span
+                  aria-hidden
+                  className="transition duration-200 group-hover:translate-x-0.5"
+                >
+                  →
+                </span>
+              </span>
+            </div>
+          </Link>
+
+          <Link
+            href="/qris-generator"
+            className="group relative block overflow-hidden rounded-[28px] bg-white p-6 text-[#003d79] shadow-[0_16px_44px_rgba(0,61,121,0.10)] ring-1 ring-[#d9e2f3] transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_22px_52px_rgba(0,61,121,0.16)] sm:p-8"
+          >
+            <div
+              aria-hidden
+              className="pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full bg-[#007dff]/15 blur-3xl transition duration-500 group-hover:scale-110"
+            />
+            <div
+              aria-hidden
+              className="pointer-events-none absolute -bottom-8 left-6 h-24 w-24 rounded-full bg-[#ffb81c]/20 blur-2xl"
+            />
+            <div className="relative">
+              <p className="text-[11px] font-semibold tracking-[0.18em] text-[#4eb0e5] uppercase">
+                Module
+              </p>
+              <h2 className="mt-3 font-display text-2xl font-semibold tracking-tight sm:text-3xl">
+                QRIS Generator
+              </h2>
+              <p className="mt-3 max-w-md text-sm leading-relaxed text-[#5f6f7f]">
+                Buat materi QRIS dengan template siap pakai.
+              </p>
+              <span className="mt-7 inline-flex items-center gap-2 rounded-full bg-[#003d79] px-6 py-3 text-sm font-semibold text-white transition group-hover:bg-[#002f5c]">
                 Explore
                 <span
                   aria-hidden
